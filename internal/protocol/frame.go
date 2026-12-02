@@ -39,6 +39,8 @@ type Frame struct {
 	Payload  []byte
 }
 
+func (f Frame) Validate() error { return f.validate(uint64(len(f.Payload))) }
+
 func (f Frame) validate(size uint64) error {
 	if size > MaxPayload {
 		return errors.New("frame exceeds 1 MiB")
@@ -73,7 +75,7 @@ func ReadFrame(r io.Reader) (Frame, error) {
 }
 
 func WriteFrame(w io.Writer, f Frame) error {
-	if err := f.validate(uint64(len(f.Payload))); err != nil {
+	if err := f.Validate(); err != nil {
 		return err
 	}
 	var h [HeaderSize]byte
