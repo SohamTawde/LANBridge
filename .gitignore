@@ -1,0 +1,18 @@
+# Superseded planning documents
+*-[Rr][Uu][Ss][Tt]-old.md.docx
+
+# Local LANBridge state
+identity.key
+.identity-*
+trusted_peers.json
+.trusted_peers.json-*
+config.json
+.config.json-*
+
+# Local credentials and build outputs
+.env
+.env.local
+/lanbridge
+/lanbridge.exe
+*.test
+*.test.exe
