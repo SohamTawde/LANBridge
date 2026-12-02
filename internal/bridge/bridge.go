@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	qrcode "github.com/skip2/go-qrcode"
 	"github.com/soham/lanbridge/internal/clipboard"
 	"github.com/soham/lanbridge/internal/config"
 	identity "github.com/soham/lanbridge/internal/crypto"
@@ -52,6 +53,18 @@ func (b *Bridge) connected() []*peer {
 }
 func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 	switch r.Command {
+	case "dashboard":
+		state := struct {
+			Name, Downloads          string
+			Clipboard, Paused, Phone bool
+			Desktops                 int
+			Events                   []history.Event
+		}{
+			Name: b.Config.DeviceName, Downloads: b.Config.DownloadDir, Clipboard: b.Watcher != nil,
+			Paused: b.Watcher != nil && b.Watcher.Paused(), Phone: b.mobile.Online(), Desktops: len(b.connected()), Events: b.History.Recent(),
+		}
+		data, e := json.Marshal(state)
+		return string(data), e
 	case "history":
 		data, e := json.MarshalIndent(b.History.Recent(), "", "  ")
 		return string(data), e
@@ -64,7 +77,7 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		}
 		b.Watcher.Pause(r.Args[0] == "pause")
 		return r.Args[0], nil
-	case "qr":
+	case "qr", "invitation":
 		ip, e := invitationAddress()
 		if e != nil {
 			return "", e
@@ -73,7 +86,19 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		if e != nil {
 			return "", e
 		}
-		return fmt.Sprintf("http://%s:%d/pair?t=%s", ip, b.Config.WebPort, t), nil
+		link := fmt.Sprintf("http://%s:%d/pair?t=%s", ip, b.Config.WebPort, t)
+		if r.Command == "qr" {
+			return link, nil
+		}
+		png, e := qrcode.Encode(link, qrcode.Medium, 256)
+		if e != nil {
+			return "", e
+		}
+		data, e := json.Marshal(struct {
+			URL string
+			PNG []byte
+		}{link, png})
+		return string(data), e
 	case "send":
 		peers := b.connected()
 		if len(peers) == 0 && !b.mobile.Online() {

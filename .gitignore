@@ -19,5 +19,11 @@ control.lock
 /lanbridge
 /lanbridge.exe
 /dist/
+/apps/android/.gradle/
+/apps/android/.kotlin/
+/apps/android/**/build/
+/apps/android/local.properties
+*.keystore
+*.jks
 *.test
 *.test.exe

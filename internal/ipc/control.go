@@ -28,7 +28,7 @@ type endpoint struct{ Network, Address, Token string }
 
 func (r Request) valid() bool {
 	switch r.Command {
-	case "peers", "qr", "history":
+	case "peers", "qr", "history", "dashboard", "invitation":
 		return len(r.Args) == 0
 	case "clip":
 		return len(r.Args) == 1 && (r.Args[0] == "pause" || r.Args[0] == "resume")

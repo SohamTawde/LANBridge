@@ -60,6 +60,11 @@ func (w *Watcher) Pause(on bool) {
 		w.baseline = [2]bool{}
 	}
 }
+func (w *Watcher) Paused() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.paused
+}
 func (w *Watcher) Apply(ctx context.Context, i Item) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()

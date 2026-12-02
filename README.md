@@ -18,6 +18,18 @@ The desktop daemon and CLI can pair machines, sync text and PNG clipboards, and 
 
 ## Connect a phone
 
+### Windows and Android apps
+
+Extract the Windows ZIP and keep `LANBridge.exe` alongside its manifest. Open the app and select **Start service**, then **Pair Android**. If the CLI daemon is already running, the window connects to it. The process that started the daemon handles incoming file approval.
+
+Install the Android APK on Android 8 or later. Open **LANBridge**, choose **Scan desktop QR code**, and allow camera access, or paste the invitation URL and choose **Connect**. Both devices must be on the same trusted LAN. The Android app uses the system file picker for uploads and the Save dialog for downloads. It remembers the paired desktop across launches until the session expires. The development APK is debug-signed.
+
+On Windows, use **Choose files** or drop files and folders onto the window to share them. Use **Pause clipboard sync** before copying private text. Closing the window stops a service it started.
+
+To build the Windows ZIP, run `./apps/windows/build.ps1` in PowerShell with Go on PATH. For Android, open `apps/android` in Android Studio, or run `gradlew.bat :app:assembleDebug` there with JDK 21 and Android SDK 36. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Browser companion
+
 1. Join the desktop’s Wi-Fi or hotspot. Start `lanbridge daemon` on the desktop and run `lanbridge qr` in a second terminal.
 2. Scan the code with the phone’s camera. Each invitation works once and expires after two minutes. A paired browser session lasts up to 12 hours and ends when the daemon restarts.
 3. Use **Send to desktop** to update the clipboard, or **Choose files** to upload multiple files into the desktop’s download folder. Larger uploads require confirmation in the daemon terminal. While the browser shows **Live**, files shared by the desktop CLI appear under **Recent items** for download.
