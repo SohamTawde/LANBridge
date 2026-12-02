@@ -1,6 +1,16 @@
 # LANBridge
 
-LANBridge is a Go project for sharing clipboard content and files between Windows and Linux devices on the same local network. The planned mobile companion will let a phone join from its browser by scanning a QR code.
+**One clipboard and a direct file connection between your Windows and Linux desktops.**
+
+LANBridge discovers nearby machines over local Wi-Fi. Confirm the same six-digit code on both screens to establish trust. Paired desktops then exchange data directly over an encrypted connection, including on a hotspot without internet access.
+
+[Build and test](#build-and-test) · [Implementation status](#current-status) · [Design documents](#project-documents) · [MIT license](LICENSE)
+
+```mermaid
+flowchart LR
+    W["Windows desktop"] <-->|"Pinned TLS 1.3 · clipboard and file streams"| L["Linux desktop"]
+    P["Phone browser"] -. "Planned QR pairing" .-> W
+```
 
 ## Current status
 
