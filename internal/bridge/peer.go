@@ -21,6 +21,7 @@ type stream struct {
 type peer struct {
 	s       *transport.Session
 	mu      sync.Mutex
+	clipMu  sync.Mutex
 	next    uint32
 	streams map[uint32]*stream
 }
@@ -113,6 +114,7 @@ func (b *Bridge) attach(ctx context.Context, s *transport.Session) {
 					continue
 				}
 				if item != nil && b.Watcher != nil && b.Watcher.Apply(ctx, *item) == nil {
+					b.mobile.Clipboard(*item)
 					b.History.Add(history.Event{Kind: "clipboard received", Peer: s.PeerID, Bytes: int64(len(item.Data))})
 				}
 			case protocol.MsgFileOffer:
@@ -136,6 +138,7 @@ func (b *Bridge) attach(ctx context.Context, s *transport.Session) {
 						return
 					}
 					b.History.Add(history.Event{Kind: "file received", Peer: s.PeerID, Name: filepath.Base(path)})
+					b.mobile.File(path)
 				}()
 			case protocol.MsgFileChunk, protocol.MsgFileComplete, protocol.MsgFileAccept, protocol.MsgError:
 				p.mu.Lock()

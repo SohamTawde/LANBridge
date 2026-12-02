@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -56,6 +57,12 @@ func TestDaemonControlAndTransfer(t *testing.T) {
 		}
 		cfg.TCPPort = l.Addr().(*net.TCPAddr).AddrPort().Port()
 		l.Close()
+		wl, e := net.Listen("tcp4", "127.0.0.1:0")
+		if e != nil {
+			t.Fatal(e)
+		}
+		cfg.WebPort = wl.Addr().(*net.TCPAddr).AddrPort().Port()
+		wl.Close()
 		cfg.DownloadDir = filepath.Join(dir, "downloads")
 		ids[i], e = identity.Load(dir)
 		if e != nil {
@@ -144,5 +151,23 @@ func TestDaemonControlAndTransfer(t *testing.T) {
 		if e != nil || strings.Count(s, "clipboard sent") != 1-i || strings.Count(s, "clipboard received") != i {
 			t.Fatal("clipboard echoed", s, e)
 		}
+	}
+	if node := os.Getenv("LANBRIDGE_TEST_BROWSER"); node != "" {
+		invite, e := call(1, "qr")
+		if e != nil {
+			t.Fatal(e)
+		}
+		cmd := exec.CommandContext(ctx, node, "testdata/companion.cjs")
+		cmd.Env = append(os.Environ(), "LANBRIDGE_TEST_INVITE="+invite)
+		if out, e := cmd.CombinedOutput(); e != nil {
+			t.Fatalf("companion: %v: %s", e, out)
+		}
+		for _, name := range []string{"one.txt", "two.txt"} {
+			b, e := os.ReadFile(filepath.Join(nodes[1].Config.DownloadDir, name))
+			if e != nil || string(b) != name {
+				t.Fatal(name, e)
+			}
+		}
+		until(func() bool { b, _ := clips[0].Read(ctx, clipboard.Text); return string(b) == "phone to desktop" })
 	}
 }

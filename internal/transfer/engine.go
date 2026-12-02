@@ -146,7 +146,7 @@ func SendFile(ctx context.Context, s Stream, path string) error {
 	}
 	return nil
 }
-func safeName(name string) bool {
+func SafeName(name string) bool {
 	return name != "" && len(name) <= 240 && filepath.IsLocal(name) && filepath.Base(name) == name && name != "." && !strings.ContainsAny(name, "/\\:<>|\"?*") && !strings.HasSuffix(name, ".") && !strings.HasSuffix(name, " ") && strings.IndexFunc(name, unicode.IsControl) < 0
 }
 
@@ -158,7 +158,7 @@ func ReceiveFile(ctx context.Context, s Stream, dir string, limit int64, approve
 	}
 	digest, e := hex.DecodeString(o.Hash)
 	id, idErr := hex.DecodeString(o.ID)
-	allowed := e == nil && len(digest) == sha256.Size && idErr == nil && len(id) == 16 && safeName(o.Name) && o.Size >= 0 && (o.Size <= limit || approve != nil && approve(ctx, o))
+	allowed := e == nil && len(digest) == sha256.Size && idErr == nil && len(id) == 16 && SafeName(o.Name) && o.Size >= 0 && (o.Size <= limit || approve != nil && approve(ctx, o))
 	if !allowed {
 		e = s.message(ctx, protocol.MsgFileAccept, decision{o.ID, false})
 		if e != nil {
@@ -204,20 +204,32 @@ func ReceiveFile(ctx context.Context, s Stream, dir string, limit int64, approve
 	if e = part.Close(); e != nil {
 		return "", e
 	}
-	ext := filepath.Ext(o.Name)
-	base := strings.TrimSuffix(o.Name, ext)
+	path, e := Publish(part.Name(), dir, o.Name)
+	if e != nil {
+		return "", e
+	}
+	return path, s.message(ctx, protocol.MsgFileComplete, complete{o.ID, true})
+}
+
+// Publish links a completed temporary file into dir without replacing existing files.
+func Publish(temp, dir, filename string) (string, error) {
+	if !SafeName(filename) {
+		return "", errors.New("invalid filename")
+	}
+	ext := filepath.Ext(filename)
+	base := strings.TrimSuffix(filename, ext)
 	for i := 0; ; i++ {
-		name := o.Name
+		name := filename
 		if i > 0 {
 			name = fmt.Sprintf("%s (%d)%s", base, i, ext)
 		}
 		path := filepath.Join(dir, name)
 		// A hard link publishes the verified file atomically without replacing another download.
-		if e = os.Link(part.Name(), path); errors.Is(e, os.ErrExist) {
+		if e := os.Link(temp, path); errors.Is(e, os.ErrExist) {
 			continue
 		} else if e != nil {
 			return "", e
 		}
-		return path, s.message(ctx, protocol.MsgFileComplete, complete{o.ID, true})
+		return path, nil
 	}
 }

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>LANBridge · Device workspace</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong class="brand"
+          ><span class="logo" aria-hidden="true">⇄</span> LANBridge</strong
+        ><span id="status" role="status">Connecting</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="device">
+        <div>
+          <p class="label">Connected desktop</p>
+          <h1 id="device">Connecting…</h1>
+        </div>
+        <label class="switch"
+          >Desktop
+          <select id="switch"></select
+        ></label>
+      </div>
+      <dialog id="pair-dialog">
+        <form method="dialog">
+          <h2>Pair another desktop</h2>
+          <label for="invite">Invitation URL from lanbridge qr</label>
+          <input
+            id="invite"
+            type="url"
+            placeholder="http://…"
+            autocomplete="off"
+          />
+          <div class="actions">
+            <button type="button" id="open-invite">Connect</button>
+            <button class="secondary" formnovalidate>Cancel</button>
+          </div>
+          <p id="invite-error" role="status"></p>
+        </form>
+      </dialog>
+      <div class="workspace">
+        <section class="clip">
+          <h2>Clipboard</h2>
+          <label class="hint" for="editor">Text shared with your desktop</label
+          ><textarea
+            id="editor"
+            placeholder="Paste or type something…"
+            spellcheck="false"
+          ></textarea
+          ><img id="preview" alt="Shared clipboard image" hidden />
+          <div class="actions">
+            <button id="send" disabled>Send to desktop</button
+            ><button id="copy" class="secondary">Copy text</button>
+          </div>
+          <button id="updated" hidden class="secondary">
+            Load new clipboard text
+          </button>
+        </section>
+        <section class="files">
+          <h2>Send files</h2>
+          <label class="drop" id="drop"
+            ><span aria-hidden="true" class="upload-icon">↑</span
+            ><strong>Choose files</strong><span>or drop them here</span
+            ><input
+              id="files"
+              type="file"
+              multiple
+              aria-label="Choose files to send"
+          /></label>
+          <ul id="queue" aria-label="Upload progress"></ul>
+          <ul id="transfers" aria-label="Desktop transfer progress"></ul>
+        </section>
+      </div>
+      <p id="notice" role="status"></p>
+      <section>
+        <h2>Recent items</h2>
+        <ul id="recent">
+          <li class="empty">Waiting for your desktop…</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+package web
+
+import (
+	"bytes"
+	"context"
+	"github.com/soham/lanbridge/internal/pairing"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestPairedUpload(t *testing.T) {
+	tokens := new(pairing.Tokens)
+	dir := t.TempDir()
+	s, e := New(Settings{Dir: dir, Tokens: tokens, AutoAccept: 4, Apply: func(context.Context, string) error { return nil }})
+	if e != nil {
+		t.Fatal(e)
+	}
+	server := httptest.NewServer(s.Handler())
+	defer server.Close()
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	get := func(path string, want int) {
+		t.Helper()
+		r, e := client.Get(server.URL + path)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer r.Body.Close()
+		if r.StatusCode != want {
+			t.Fatalf("status %d want %d", r.StatusCode, want)
+		}
+	}
+	get("/", 401)
+	token, e := tokens.Issue()
+	if e != nil {
+		t.Fatal(e)
+	}
+	get("/pair?t="+token, 303)
+	get("/pair?t="+token, 403)
+	get("/", 200)
+	upload := func(origin, size, body string, want int) {
+		t.Helper()
+		var buf bytes.Buffer
+		form := multipart.NewWriter(&buf)
+		p, _ := form.CreateFormFile("file", "hello.txt")
+		io.WriteString(p, body)
+		form.Close()
+		req, _ := http.NewRequest("POST", server.URL+"/api/upload", &buf)
+		req.Header.Set("Content-Type", form.FormDataContentType())
+		req.Header.Set("X-File-Size", size)
+		req.Header.Set("Origin", origin)
+		r, e := client.Do(req)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer r.Body.Close()
+		if r.StatusCode != want {
+			t.Fatalf("upload status %d want %d", r.StatusCode, want)
+		}
+	}
+	upload("http://other.invalid", "2", "ok", 403)
+	upload(server.URL, "5", "hello", 403)
+	upload(server.URL, "1", "ok", 400)
+	upload(server.URL, "3", "ok", 400)
+	files, e := os.ReadDir(dir)
+	if e != nil || len(files) != 0 {
+		t.Fatal("partial file remained", files, e)
+	}
+	upload(server.URL, "2", "ok", 201)
+	upload(server.URL, "2", "ok", 201)
+	b, e := os.ReadFile(filepath.Join(dir, "hello (1).txt"))
+	if e != nil || string(b) != "ok" {
+		t.Fatal(string(b), e)
+	}
+	s.mu.Lock()
+	id := s.recent[0].ID
+	s.mu.Unlock()
+	get("/api/files/"+id, 200)
+	get("/api/files/missing", 404)
+}

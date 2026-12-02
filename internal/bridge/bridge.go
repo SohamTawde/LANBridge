@@ -14,8 +14,11 @@ import (
 	"github.com/soham/lanbridge/internal/pairing"
 	"github.com/soham/lanbridge/internal/transfer"
 	"github.com/soham/lanbridge/internal/transport"
+	"github.com/soham/lanbridge/internal/web"
+	"io"
 	"net"
 	"net/netip"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -34,6 +37,7 @@ type Bridge struct {
 	registry discovery.PeerRegistry
 	mu       sync.Mutex
 	peers    map[string]*peer
+	mobile   *web.Server
 }
 
 func (b *Bridge) connected() []*peer {
@@ -61,34 +65,62 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		b.Watcher.Pause(r.Args[0] == "pause")
 		return r.Args[0], nil
 	case "qr":
-		addrs, e := net.InterfaceAddrs()
+		ip, e := invitationAddress()
 		if e != nil {
 			return "", e
 		}
-		for _, a := range addrs {
-			p, e := netip.ParsePrefix(a.String())
-			if e == nil && p.Addr().Is4() && discovery.AllowedAddr(p.Addr(), false) {
-				t, e := b.Tokens.Issue()
-				if e != nil {
-					return "", e
-				}
-				return fmt.Sprintf("http://%s:%d/pair?t=%s", p.Addr(), b.Config.WebPort, t), nil
-			}
+		t, e := b.Tokens.Issue()
+		if e != nil {
+			return "", e
 		}
-		return "", errors.New("no LAN address")
+		return fmt.Sprintf("http://%s:%d/pair?t=%s", ip, b.Config.WebPort, t), nil
 	case "send":
 		peers := b.connected()
-		if len(peers) == 0 {
-			return "", errors.New("no connected trusted peers")
+		if len(peers) == 0 && !b.mobile.Online() {
+			return "", errors.New("no connected desktops or browsers")
 		}
 		for _, path := range r.Args {
 			if e := b.sendPath(ctx, peers, path); e != nil {
 				return "", e
 			}
 		}
-		return "Transfer verified", nil
+		return "Shared with connected devices", nil
 	}
 	return "", errors.New("unknown command")
+}
+
+// Prefer a configured private LAN over an autoconfiguration address on another adapter.
+func invitationAddress() (netip.Addr, error) {
+	interfaces, e := net.Interfaces()
+	if e != nil {
+		return netip.Addr{}, e
+	}
+	var fallback netip.Addr
+	for _, iface := range interfaces {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addrs, e := iface.Addrs()
+		if e != nil {
+			continue
+		}
+		for _, a := range addrs {
+			p, e := netip.ParsePrefix(a.String())
+			if e != nil || !p.Addr().Is4() {
+				continue
+			}
+			if p.Addr().IsPrivate() {
+				return p.Addr(), nil
+			}
+			if p.Addr().IsLinkLocalUnicast() {
+				fallback = p.Addr()
+			}
+		}
+	}
+	if fallback.IsValid() {
+		return fallback, nil
+	}
+	return netip.Addr{}, errors.New("no LAN address")
 }
 func (b *Bridge) sendPath(ctx context.Context, peers []*peer, path string) error {
 	file, cleanup, e := transfer.Prepare(ctx, path)
@@ -96,6 +128,40 @@ func (b *Bridge) sendPath(ctx context.Context, peers []*peer, path string) error
 		return e
 	}
 	defer cleanup()
+	if b.mobile.Online() {
+		shared := file
+		if file != path {
+			// Keep an archive available after Prepare's temporary directory is removed.
+			if e = os.MkdirAll(b.Config.DownloadDir, 0700); e != nil {
+				return e
+			}
+			in, e := os.Open(file)
+			if e != nil {
+				return e
+			}
+			defer in.Close()
+			tmp, e := os.CreateTemp(b.Config.DownloadDir, ".lanbridge-share-*")
+			if e != nil {
+				return e
+			}
+			defer os.Remove(tmp.Name())
+			_, e = io.Copy(tmp, in)
+			ce := tmp.Close()
+			if e != nil {
+				return e
+			}
+			if ce != nil {
+				return ce
+			}
+			shared, e = transfer.Publish(tmp.Name(), b.Config.DownloadDir, filepath.Base(file))
+			if e != nil {
+				return e
+			}
+		}
+		if e = b.mobile.File(shared); e != nil {
+			return e
+		}
+	}
 	for _, p := range peers {
 		if e = p.sendFile(ctx, file); e != nil {
 			return e
@@ -109,19 +175,44 @@ func (b *Bridge) Run(ctx context.Context) error {
 	if e != nil {
 		return e
 	}
+	b.mobile, e = web.New(web.Settings{Name: b.Config.DeviceName, Dir: b.Config.DownloadDir, AllowPublic: b.Config.AllowNonPrivateSubnets, AutoAccept: int64(b.Config.AutoAcceptMaxMB) << 20, Tokens: &b.Tokens, Approve: b.Approve,
+		Apply: func(ctx context.Context, text string) error {
+			if b.Watcher == nil {
+				return errors.New("clipboard unavailable")
+			}
+			item := clipboard.Item{Format: clipboard.Text, Data: []byte(text)}
+			if e := b.Watcher.Apply(ctx, item); e != nil {
+				return e
+			}
+			b.History.Add(history.Event{Kind: "clipboard received", Peer: "browser", Bytes: int64(len(item.Data))})
+			b.broadcast(ctx, item)
+			return nil
+		}, Received: func(name string, n int64) {
+			b.History.Add(history.Event{Kind: "file received", Peer: "browser", Name: name, Bytes: n})
+		}})
+	if e != nil {
+		return e
+	}
 	l, e := net.Listen("tcp4", fmt.Sprintf(":%d", b.Config.TCPPort))
 	if e != nil {
 		return e
 	}
 	ctx, cancel := context.WithCancel(ctx)
+	wl, e := net.Listen("tcp4", fmt.Sprintf(":%d", b.Config.WebPort))
+	if e != nil {
+		l.Close()
+		cancel()
+		return e
+	}
 	var wg sync.WaitGroup
 	defer func() { cancel(); wg.Wait() }()
 	ready := make(chan *transport.Session)
 	m := &transport.Manager{Identity: id, Dir: b.Dir, AllowPublic: b.Config.AllowNonPrivateSubnets, Ready: ready}
 	b.peers = make(map[string]*peer)
-	errs := make(chan error, 4)
+	errs := make(chan error, 5)
 	start := func(fn func() error) { wg.Add(1); go func() { defer wg.Done(); errs <- fn() }() }
 	start(func() error { return m.Serve(ctx, l) })
+	start(func() error { return b.mobile.Serve(ctx, wl) })
 	start(func() error {
 		return b.registry.Run(ctx, discovery.Announcement{ID: id.ID[:16], Name: b.Config.DeviceName, TCPPort: b.Config.TCPPort, WebPort: b.Config.WebPort}, b.Config.AllowNonPrivateSubnets)
 	})
@@ -130,11 +221,7 @@ func (b *Bridge) Run(ctx context.Context) error {
 		b.Watcher.Pause(!b.Config.ClipboardSyncEnabled)
 		start(func() error {
 			return b.Watcher.Run(ctx, func(ctx context.Context, i clipboard.Item) error {
-				for _, p := range b.connected() {
-					if clipboard.Send(ctx, i, p.s.Send) == nil {
-						b.History.Add(history.Event{Kind: "clipboard sent", Peer: p.s.PeerID, Bytes: int64(len(i.Data))})
-					}
-				}
+				b.broadcast(ctx, i)
 				return ctx.Err()
 			})
 		})
@@ -191,6 +278,17 @@ func (b *Bridge) Run(ctx context.Context) error {
 					go func() { defer wg.Done(); m.Connect(sub, a, k) }()
 				}
 			}
+		}
+	}
+}
+func (b *Bridge) broadcast(ctx context.Context, i clipboard.Item) {
+	b.mobile.Clipboard(i)
+	for _, p := range b.connected() {
+		p.clipMu.Lock()
+		e := clipboard.Send(ctx, i, p.s.Send)
+		p.clipMu.Unlock()
+		if e == nil {
+			b.History.Add(history.Event{Kind: "clipboard sent", Peer: p.s.PeerID, Bytes: int64(len(i.Data))})
 		}
 	}
 }
