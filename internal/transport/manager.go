@@ -25,6 +25,7 @@ type request struct {
 }
 type Session struct {
 	PeerID     string
+	Outbound   bool
 	high, bulk chan request
 	done       chan struct{}
 	incoming   chan protocol.Frame
@@ -208,7 +209,7 @@ func (m *Manager) run(ctx context.Context, c *tls.Conn, outbound bool) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	s := &Session{
-		PeerID: id, high: make(chan request, 16), bulk: make(chan request, 4),
+		PeerID: id, Outbound: outbound, high: make(chan request, 16), bulk: make(chan request, 4),
 		done: make(chan struct{}), incoming: make(chan protocol.Frame, 16), pongs: make(chan uint64, 1),
 	}
 	defer close(s.incoming)

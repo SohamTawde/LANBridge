@@ -8,6 +8,10 @@ trusted_peers.json
 .trusted_peers.json-*
 config.json
 .config.json-*
+control.json
+.control-*
+control.sock
+control.lock
 
 # Local credentials and build outputs
 .env

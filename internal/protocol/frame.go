@@ -13,6 +13,8 @@ const (
 	MaxPayload     = 1 << 20
 	FlagFIN        = 1
 	FlagCompressed = 2
+	// FlagMore continues a clipboard payload in the next frame of the same type.
+	FlagMore = 4
 )
 
 type MessageType byte
@@ -45,8 +47,11 @@ func (f Frame) validate(size uint64) error {
 	if size > MaxPayload {
 		return errors.New("frame exceeds 1 MiB")
 	}
-	if f.Type < MsgHello || f.Type > MsgError || f.Flags & ^byte(FlagFIN|FlagCompressed) != 0 {
+	if f.Type < MsgHello || f.Type > MsgError || f.Flags & ^byte(FlagFIN|FlagCompressed|FlagMore) != 0 {
 		return errors.New("unknown frame type or flags")
+	}
+	if f.Flags&FlagMore != 0 && f.Type != MsgClipText && f.Type != MsgClipImage {
+		return errors.New("unexpected continuation flag")
 	}
 	if f.Type != MsgError && (f.Type >= MsgFileOffer && f.Type <= MsgFileComplete) != (f.StreamID != 0) {
 		return errors.New("invalid stream ID for frame type")
