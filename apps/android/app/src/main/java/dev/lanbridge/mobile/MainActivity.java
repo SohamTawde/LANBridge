@@ -20,6 +20,7 @@ import java.util.concurrent.*;
 public final class MainActivity extends Activity {
   private static final int PICK = 10, SAVE = 11;
   private final ExecutorService transfers = Executors.newSingleThreadExecutor();
+  private static final String HOME = "https://mobile.lanbridge.invalid";
   private WebView web;
   private LinearLayout page;
   private TextView message;
@@ -31,8 +32,9 @@ public final class MainActivity extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     page = new LinearLayout(this);
+    getWindow().setStatusBarColor(Color.rgb(10, 10, 12));
     page.setOrientation(LinearLayout.VERTICAL);
-    page.setBackgroundColor(Color.rgb(238, 242, 246));
+    page.setBackgroundColor(Color.rgb(10, 10, 12));
     page.setOnApplyWindowInsetsListener((v, insets) -> {
       v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
           insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
@@ -45,8 +47,10 @@ public final class MainActivity extends Activity {
     String saved = getPreferences(0).getString("desktop", "");
     if (shared == null && base(saved) != null)
       open(saved);
+    else if (shared != null)
+      pairing(shared);
     else
-      pairing(shared == null ? "" : shared);
+      open(HOME + "/mobile/index.html");
     if (state != null)
       download = state.getString("download");
   }
@@ -62,12 +66,14 @@ public final class MainActivity extends Activity {
     TextView v = new TextView(this);
     v.setText(text);
     v.setTextSize(size);
-    v.setTextColor(Color.rgb(23, 43, 64));
+    v.setTextColor(Color.rgb(235, 235, 240));
     return v;
   }
   private Button button(String title, Runnable action) {
     Button b = new Button(this);
     b.setAllCaps(false);
+    b.setTextColor(Color.WHITE);
+    b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(49, 79, 145)));
     b.setText(title);
     b.setOnClickListener(v -> action.run());
     return b;
@@ -98,7 +104,7 @@ public final class MainActivity extends Activity {
     TextView title = label("Pair a desktop", 36);
     title.setPadding(0, dp(36), 0, dp(8));
     panel.addView(title);
-    panel.addView(label("On Windows, choose Pair Android. Scan the invitation while both devices "
+    panel.addView(label("On Windows, choose Pair phone via QR. Scan the invitation while both devices "
                         + "are on the same Wi-Fi.",
         16));
     panel.addView(button("Scan desktop QR code",
@@ -110,6 +116,8 @@ public final class MainActivity extends Activity {
                    .setOrientationLocked(false)
                    .initiateScan()));
     invitation = new EditText(this);
+    invitation.setTextColor(Color.WHITE);
+    invitation.setHintTextColor(Color.LTGRAY);
     invitation.setSingleLine(true);
     invitation.setHint("Paste invitation URL");
     invitation.setText(initial);
@@ -160,10 +168,9 @@ public final class MainActivity extends Activity {
   }
   private void open(String url) {
     releaseWeb();
-    origin = base(url);
+    final boolean offline = url.equals(HOME + "/mobile/index.html");
+    origin = offline ? HOME : base(url);
     final String allowed = origin;
-    Button change = button("←  Pair another desktop", () -> pairing(""));
-    page.addView(change);
     web = new WebView(this);
     page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
     WebSettings settings = web.getSettings();
@@ -177,6 +184,10 @@ public final class MainActivity extends Activity {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
         String next = r.getUrl().toString();
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/pair")) {
+          pairing("");
+          return true;
+        }
         if (!allowed.equals(base(next))) {
           if (r.isForMainFrame()) {
             pairing("");
@@ -193,8 +204,16 @@ public final class MainActivity extends Activity {
       }
       @Override
       public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
-        return allowed.equals(base(r.getUrl().toString()))
-            ? null
+        String address = r.getUrl().toString();
+        for (String name : new String[]{"index.html", "style.css", "app.js"}) {
+          if (address.equals(allowed + "/mobile/" + name)) {
+            try {
+              String type = name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css" : "application/javascript";
+              return new WebResourceResponse(type, "UTF-8", getAssets().open("mobile/" + name));
+            } catch (IOException ignored) { break; }
+          }
+        }
+        return !offline && allowed.equals(base(address)) ? null
             : new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
       }
       @Override
@@ -202,6 +221,7 @@ public final class MainActivity extends Activity {
         if ((allowed + "/").equals(address) && view == web) {
           getPreferences(0).edit().putString("desktop", allowed + "/").apply();
           CookieManager.getInstance().flush();
+          view.loadUrl(allowed + "/mobile/index.html");
         }
       }
       @Override
@@ -323,8 +343,8 @@ public final class MainActivity extends Activity {
   }
   @Override
   public void onBackPressed() {
-    if (web != null) {
-      pairing("");
+    if (web == null) {
+      open(HOME + "/mobile/index.html");
       return;
     }
     super.onBackPressed();

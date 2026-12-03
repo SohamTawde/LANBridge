@@ -20,11 +20,13 @@ The desktop daemon and CLI can pair machines, sync text and PNG clipboards, and 
 
 ### Windows and Android apps
 
-Extract the Windows ZIP and keep `LANBridge.exe` alongside its manifest. Open the app and select **Start service**, then **Pair Android**. If the CLI daemon is already running, the window connects to it. The process that started the daemon handles incoming file approval.
+Extract the Windows ZIP and keep `LANBridge.exe` alongside its manifest. In the devices sidebar, select **Pair phone via QR**. If sharing is off, select **Start sharing and pair**, then scan the code with LANBridge on your phone. If the CLI daemon is already running, the window connects to it. The process that started the daemon handles incoming file approval.
 
-Install the Android APK on Android 8 or later. Open **LANBridge**, choose **Scan desktop QR code**, and allow camera access, or paste the invitation URL and choose **Connect**. Both devices must be on the same trusted LAN. The Android app uses the system file picker for uploads and the Save dialog for downloads. It remembers the paired desktop across launches until the session expires. The development APK is debug-signed.
+Install the Android APK on Android 8 or later. Open **LANBridge**, tap **Pair a desktop**, choose **Scan desktop QR code**, and allow camera access, or paste the invitation URL and choose **Connect**. Both devices must be on the same trusted LAN. The **Bridge** tab holds the clipboard and file picker. **Queue** shows upload progress and cancellation, and **History** lets you find, copy, or download recent items. It remembers the paired desktop across launches until the session expires. The development APK is debug-signed.
 
-On Windows, use **Choose files** or drop files and folders onto the window to share them. Use **Pause clipboard sync** before copying private text. Closing the window stops a service it started.
+In **Settings**, you can change the desktop name, download folder, and whether clipboard sync starts with sharing. Preferences take effect the next time sharing starts.
+
+On Windows, browse or drop files and folders in **Transfers**. You can pause **Clipboard Sync** in the devices sidebar before copying private text. Closing the window stops a service it started.
 
 To build the Windows ZIP, run `./apps/windows/build.ps1` in PowerShell with Go on PATH. For Android, open `apps/android` in Android Studio, or run `gradlew.bat :app:assembleDebug` there with JDK 21 and Android SDK 36. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -105,7 +107,13 @@ From PowerShell, run `./scripts/package.ps1` to create CGO-disabled Windows amd6
 
 ## Project documents
 
-- [Requirements](requirements.md.docx)
-- [Architecture](architecture.md.docx)
-- [Protocol and module design](design.md.docx)
-- [Milestone roadmap](tasks.md.docx)
+- [Requirements](docs/design/requirements.md.docx)
+- [Architecture](docs/design/architecture.md.docx)
+- [Protocol and module design](docs/design/design.md.docx)
+- [Milestone roadmap](docs/design/tasks.md.docx)
+
+## Release previews
+
+Push a new version tag such as `v0.1.0-preview.1` to test the Go service and build both apps on Windows. The workflow creates a draft GitHub Release with the Windows ZIP, a debug-signed Android APK and SHA-256 checksums. A repository maintainer can review the draft before publication. Android preview builds use a temporary debug signing key and may require uninstalling a previous preview before installation.
+
+The website source lives in `website/`. Its local download copies and the build output in `dist/` are ignored by Git.

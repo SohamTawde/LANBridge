@@ -11,7 +11,7 @@ try {
     $env:GOOS='windows'
     $env:GOARCH='amd64'
     $env:CGO_ENABLED='0'
-    & $Go build -trimpath -ldflags '-H windowsgui' -o "$folder/LANBridge.exe" ./apps/windows
+    & $Go build -tags production -trimpath -ldflags '-H windowsgui' -o "$folder/LANBridge.exe" ./apps/windows
     if($LASTEXITCODE){throw 'Windows build failed'}
     Copy-Item -LiteralPath "$PSScriptRoot/LANBridge.exe.manifest" -Destination $folder -Force
     Compress-Archive -LiteralPath "$folder/LANBridge.exe","$folder/LANBridge.exe.manifest" -DestinationPath "$dist/LANBridge-Windows.zip" -Force

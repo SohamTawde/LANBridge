@@ -1,0 +1,58 @@
+name: Prepare release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: go test -tags production ./...
+      - run: ./apps/windows/build.ps1
+      - run: ./apps/android/gradlew.bat -p apps/android :app:assembleDebug
+      - name: Verify and collect packages
+        shell: pwsh
+        run: |
+          Copy-Item apps/android/app/build/outputs/apk/debug/app-debug.apk dist/LANBridge-Android.apk
+          $packages = @('dist/LANBridge-Windows.zip','dist/LANBridge-Android.apk')
+          foreach ($file in $packages) {
+            $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file))
+            try {
+              $required = if ($file.EndsWith('.apk')) { @('AndroidManifest.xml','assets/mobile/index.html','assets/mobile/app.js') } else { @('LANBridge.exe','LANBridge.exe.manifest') }
+              foreach ($entry in $required) { if (!$zip.GetEntry($entry)) { throw "Missing $entry in $file" } }
+            } finally { $zip.Dispose() }
+          }
+          Get-FileHash $packages | ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-packages
+          path: |
+            dist/LANBridge-Windows.zip
+            dist/LANBridge-Android.apk
+            dist/SHA256SUMS
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-packages
+          path: packages
+      - working-directory: packages
+        run: sha256sum --check SHA256SUMS
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --generate-notes

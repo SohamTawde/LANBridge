@@ -27,3 +27,5 @@ control.lock
 *.jks
 *.test
 *.test.exe
+
+/website/downloads/
