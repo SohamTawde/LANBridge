@@ -5,17 +5,21 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="launch-mark" aria-hidden="true">
+    <svg viewBox="0 0 160 96" fill="none">
+      <rect class="launch-link launch-link-left" x="28" y="32" width="62" height="32" rx="16"/>
+      <rect class="launch-link launch-link-right" x="70" y="32" width="62" height="32" rx="16"/>
+      <path class="launch-overlap" d="M80 32h-4a16 16 0 0 0-16 16"/>
+    </svg>
+    <img class="launch-logo" src="lanbridge.png" alt="">
+    <span>LANBridge</span>
+  </div>
   <div class="app-shell">
     <!-- Top Utility Bar -->
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="3" width="8" height="7" rx="1.5"></rect>
-            <rect x="14" y="14" width="8" height="7" rx="1.5"></rect>
-            <path d="M10 6.5h4a2.5 2.5 0 0 1 2.5 2.5v5"></path>
-            <path d="M14 17.5h-4A2.5 2.5 0 0 1 7.5 15v-5"></path>
-          </svg>
+          <img class="brand-icon" src="lanbridge.png" alt="">
           <span class="brand-name">LANBridge</span>
         </div>
         <div class="ws-status" id="ws-status" data-state="connecting" title="Sharing status">
@@ -40,6 +44,11 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
+      </div>
+      <div class="window-controls" aria-label="Window controls">
+        <button id="window-minimize" aria-label="Minimize" title="Minimize"><span aria-hidden="true">−</span></button>
+        <button id="window-maximize" aria-label="Maximize or restore" title="Maximize or restore"><span aria-hidden="true">□</span></button>
+        <button id="window-close" aria-label="Close window" title="Close window"><span aria-hidden="true">×</span></button>
       </div>
     </header>
 
@@ -141,7 +150,7 @@
               <span class="pane-meta" id="transfer-target-pill">To: All Online</span>
             </div>
             <div class="pane-header-right">
-              <button class="btn-ghost btn-sm" id="clear-completed-btn" type="button">Clear Done</button>
+              <button class="btn-secondary btn-sm" id="bluetooth-files" type="button">Bluetooth files</button><button class="btn-ghost btn-sm" id="clear-completed-btn" type="button">Clear Done</button>
             </div>
           </div>
 
@@ -266,4 +275,14 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="desktop.js" defer></script></body></html>
+  <dialog id="bluetooth-dialog" class="bluetooth-dialog">
+  <form method="dialog">
+    <h2>Send over Bluetooth</h2>
+    <p>Open <strong>Receive via Bluetooth</strong> in LANBridge on your phone.</p>
+    <label for="bluetooth-device">Paired device</label>
+    <select id="bluetooth-device" class="field-input"></select>
+    <div><button class="btn-secondary">Cancel</button>
+    <button class="btn-primary" id="bluetooth-send" type="button">Choose file…</button></div>
+  </form>
+</dialog>
+<script src="desktop.js" defer></script></body></html>

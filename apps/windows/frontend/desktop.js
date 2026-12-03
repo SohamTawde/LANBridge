@@ -208,4 +208,23 @@ $("settings-form").onsubmit=async e => {
 document.addEventListener("keydown",e => {
   if(e.key==="Escape") for(const id of ["qr-modal","settings-modal"]) if(!$(id).classList.contains("hidden")) modal(id,false);
 });
+act("window-minimize", () => window.runtime.WindowMinimise());
+act("window-maximize", () => window.runtime.WindowToggleMaximise());
+act("window-close", () => window.runtime.Quit());
 poll();
+act("bluetooth-files", async () => {
+  const devices = await api.BluetoothDevices();
+  if (!devices?.length) { toast("Pair your phone in Windows Bluetooth settings first."); return; }
+  const picker = $("bluetooth-dialog");
+  $("bluetooth-device").replaceChildren(...devices.map(device => {
+    const option = el("option", "", device.Name);
+    option.value = device.Address;
+    return option;
+  }));
+  picker.showModal();
+});
+act("bluetooth-send", async () => {
+  $("bluetooth-dialog").close();
+  toast("Choose a file and accept it on the phone.");
+  await api.SendBluetooth($("bluetooth-device").value);
+});

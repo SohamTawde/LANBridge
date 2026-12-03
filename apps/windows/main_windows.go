@@ -176,7 +176,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	err = wails.Run(&options.App{Title: "LANBridge Desktop", Width: 1200, Height: 740, MinWidth: 840, MinHeight: 540, BackgroundColour: options.NewRGB(12, 13, 16), AssetServer: &assetserver.Options{Assets: ui}, OnStartup: func(ctx context.Context) { d.ctx = ctx }, OnShutdown: d.shutdown, Bind: []interface{}{d}, DragAndDrop: &options.DragAndDrop{EnableFileDrop: true}})
+	err = wails.Run(&options.App{Title: "LANBridge Desktop", Frameless: true, Width: 1200, Height: 740, MinWidth: 840, MinHeight: 540, BackgroundColour: options.NewRGB(12, 13, 16), AssetServer: &assetserver.Options{Assets: ui}, OnStartup: func(ctx context.Context) { d.ctx = ctx }, OnShutdown: d.shutdown, Bind: []interface{}{d}, DragAndDrop: &options.DragAndDrop{EnableFileDrop: true}})
 	if err != nil {
 		panic(err)
 	}

@@ -1259,3 +1259,99 @@ html[data-theme="light"] .icon-sun { display: none; }
 
 button:disabled {opacity:.45; cursor:default} .dropzone {--wails-drop-target: drop} .qr-frame img {width:100%;height:100%;object-fit:contain} .dropzone.wails-drop-target-active {border-color:var(--accent);background:var(--accent-soft)} .settings-body .field-input {min-width:0} .field-row button {justify-self:start} .peer-list .empty-state {text-align:left;padding:12px 0} .topbar {--wails-draggable:no-drag} @media(max-width:960px){.workstation-grid{grid-template-columns:185px minmax(310px,1fr) 210px}}
 .qr-modal-body [hidden] {display:none!important} .qr-modal-body #qr-message {text-align:center;margin:0;color:var(--text-secondary)}
+
+.launch-mark {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: #0c0d10;
+  color: #eef0f5;
+  pointer-events: none;
+  animation: launch-out 5500ms ease both;
+}
+.launch-mark svg {
+  width: 152px;
+  height: 91px;
+  transform: rotate(-25deg);
+  overflow: visible;
+}
+.launch-mark span {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  animation: launch-name 800ms 2100ms ease both;
+}
+.launch-link, .launch-overlap {
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.launch-link-left {
+  stroke: #7da9ff;
+  animation: launch-join 1900ms cubic-bezier(.2,.85,.27,1.1) both;
+  --launch-offset: -31px;
+}
+.launch-link-right, .launch-overlap { stroke: #edf1fb; }
+.launch-link-right {
+  animation: launch-join 1900ms cubic-bezier(.2,.85,.27,1.1) both;
+  --launch-offset: 31px;
+}
+.launch-overlap { animation: launch-weave 1900ms ease both; }
+@keyframes launch-join {
+  from { transform: translateX(var(--launch-offset)); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes launch-weave { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes launch-name {
+  0%, 30% { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes launch-out {
+  0%, 88% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .launch-mark { display: none; } }
+
+/* The empty center and brand area act as the native drag region. */
+.topbar { --wails-draggable: drag; padding-right: 0; }
+.topbar button { --wails-draggable: no-drag; }
+.topbar-right { margin-left: auto; }
+.brand .brand-icon { width: 24px; height: 24px; border-radius: 6px; }
+.window-controls {
+  display: flex;
+  align-self: stretch;
+  margin-left: 12px;
+  border-left: 1px solid var(--border-subtle);
+}
+.window-controls button {
+  width: 42px;
+  border: 0;
+  background: transparent;
+  font-size: 19px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.window-controls button:hover { background: var(--bg-hover); color: var(--text-primary); }
+.window-controls button:last-child:hover { background: #ba273b; color: white; }
+.window-controls button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.launch-mark svg {
+  grid-area: 1 / 1;
+  animation: launch-dissolve 650ms 1950ms ease both;
+}
+.launch-logo {
+  grid-area: 1 / 1;
+  width: 91px;
+  height: 91px;
+  border-radius: 22px;
+  animation: launch-name 850ms 1950ms ease both;
+}
+.launch-mark span { grid-area: 2 / 1; }
+@keyframes launch-dissolve { from { opacity: 1; } to { opacity: 0; } }
+.bluetooth-dialog { color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 22px; max-width: 380px; }
+.bluetooth-dialog::backdrop { background: #0009; }
+.bluetooth-dialog form { display: grid; gap: 12px; }
+.bluetooth-dialog h2, .bluetooth-dialog p { margin: 0; }
+.bluetooth-dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }

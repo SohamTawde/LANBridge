@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
 
   @Override
   public void onCreate(Bundle state) {
+    setTheme(R.style.AppTheme);
     super.onCreate(state);
     page = new LinearLayout(this);
     getWindow().setStatusBarColor(Color.rgb(10, 10, 12));
@@ -69,11 +70,24 @@ public final class MainActivity extends Activity {
     v.setTextColor(Color.rgb(235, 235, 240));
     return v;
   }
-  private Button button(String title, Runnable action) {
+  private android.graphics.drawable.GradientDrawable surface(int color, int radius) {
+    android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+    shape.setColor(color);
+    shape.setCornerRadius(dp(radius));
+    return shape;
+  }
+  private void addRow(LinearLayout panel, View child, int margin, int height) {
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, height < 0 ? height : dp(height));
+    params.topMargin = dp(margin);
+    panel.addView(child, params);
+  }
+  private Button button(String title, boolean primary, Runnable action) {
     Button b = new Button(this);
     b.setAllCaps(false);
-    b.setTextColor(Color.WHITE);
-    b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(49, 79, 145)));
+    b.setTextColor(primary ? 0xff0a0a0c : 0xfff4f4f5);
+    b.setBackground(new android.graphics.drawable.RippleDrawable(
+        android.content.res.ColorStateList.valueOf(0x309999aa),
+        surface(primary ? 0xfff4f4f5 : 0xff23252c, 14), null));
     b.setText(title);
     b.setOnClickListener(v -> action.run());
     return b;
@@ -100,21 +114,25 @@ public final class MainActivity extends Activity {
     ScrollView scroll = new ScrollView(this);
     scroll.addView(panel);
     page.addView(scroll);
-    panel.addView(label("LANBridge", 18));
+    ImageView logo = new ImageView(this);
+    logo.setImageResource(R.mipmap.ic_launcher);
+    panel.addView(logo, new LinearLayout.LayoutParams(dp(52), dp(52)));
     TextView title = label("Pair a desktop", 36);
-    title.setPadding(0, dp(36), 0, dp(8));
+    title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+    title.setPadding(0, dp(18), 0, dp(8));
     panel.addView(title);
     panel.addView(label("On Windows, choose Pair phone via QR. Scan the invitation while both devices "
                         + "are on the same Wi-Fi.",
         16));
-    panel.addView(button("Scan desktop QR code",
+    addRow(panel, button("Scan desktop QR code", true,
         ()
             -> new IntentIntegrator(this)
                    .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                    .setPrompt("Scan your LANBridge desktop invitation")
                    .setBeepEnabled(false)
-                   .setOrientationLocked(false)
-                   .initiateScan()));
+                   .setCaptureActivity(PortraitCaptureActivity.class)
+                   .setOrientationLocked(true)
+                   .initiateScan()), 24, 52);
     invitation = new EditText(this);
     invitation.setTextColor(Color.WHITE);
     invitation.setHintTextColor(Color.LTGRAY);
@@ -123,8 +141,10 @@ public final class MainActivity extends Activity {
     invitation.setText(initial);
     invitation.setInputType(
         android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-    panel.addView(invitation);
-    panel.addView(button("Connect", () -> join(invitation.getText().toString())));
+    invitation.setBackground(surface(0xff17191d, 12));
+    invitation.setPadding(dp(14), 0, dp(14), 0);
+    addRow(panel, invitation, 18, 52);
+    addRow(panel, button("Connect", false, () -> join(invitation.getText().toString())), 10, 48);
     message = label("", 15);
     panel.addView(message);
   }
@@ -172,6 +192,8 @@ public final class MainActivity extends Activity {
     origin = offline ? HOME : base(url);
     final String allowed = origin;
     web = new WebView(this);
+    web.setBackgroundColor(0xff0a0a0c);
+    web.setAlpha(0);
     page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
@@ -184,6 +206,10 @@ public final class MainActivity extends Activity {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
         String next = r.getUrl().toString();
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/bluetooth")) {
+          startActivity(new Intent(MainActivity.this, BluetoothReceiveActivity.class));
+          return true;
+        }
         if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/pair")) {
           pairing("");
           return true;
@@ -222,6 +248,21 @@ public final class MainActivity extends Activity {
           getPreferences(0).edit().putString("desktop", allowed + "/").apply();
           CookieManager.getInstance().flush();
           view.loadUrl(allowed + "/mobile/index.html");
+          return;
+        }
+      }
+      @Override
+      public void onPageCommitVisible(WebView view, String address) {
+        if (view == web && !address.equals(allowed + "/")) {
+          view.animate().alpha(1).setDuration(180).start();
+        }
+      }
+      @Override
+      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (!offline && request.isForMainFrame() && view == web) {
+          view.post(() -> {
+            if (view == web) open(HOME + "/mobile/index.html");
+          });
         }
       }
       @Override

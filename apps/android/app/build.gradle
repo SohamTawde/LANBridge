@@ -10,4 +10,8 @@ android {
         versionName '0.1'
     }
 }
-dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }
+dependencies {
+    // ZXing's scanner uses AndroidX Core for camera permissions at runtime.
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}
