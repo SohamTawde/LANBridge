@@ -135,7 +135,7 @@
   function autoResizeTextarea() {
     const ta = el.clipTextarea;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 120), 320)}px`;
+    ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 76), 320)}px`;
   }
 
   function getOsIconSvg(osName) {
@@ -580,6 +580,57 @@
     } catch (e) { showToast(e.message, 'error'); }
   }
   loadClip.onclick = loadLatest;
+  const wifiOffer = document.getElementById('wifi-offer');
+  const wifiAccept = document.getElementById('wifi-offer-accept');
+  const wifiDecline = document.getElementById('wifi-offer-decline');
+  let knownFiles = null;
+  let wifiOffers = [];
+  let dismissingOffer = false;
+
+  function showWifiOffer() {
+    const item = wifiOffers[0];
+    if (!item || wifiOffer.open) return;
+    document.getElementById('wifi-offer-name').textContent = item.file_name;
+    document.getElementById('wifi-offer-size').textContent = formatBytes(item.size_bytes);
+    wifiAccept.href = fileUrl(item.id);
+    wifiAccept.download = item.file_name;
+    wifiOffer.showModal();
+    wifiDecline.focus();
+  }
+
+  function updateWifiOffers(history) {
+    const files = history.filter(item => item.kind === 'file');
+    const current = new Set(files.map(file => file.id));
+    if (knownFiles) {
+      wifiOffers.push(...files.filter(file => !knownFiles.has(file.id)).reverse());
+    }
+    knownFiles = current;
+    showWifiOffer();
+  }
+
+  function closeWifiOffer() {
+    if (dismissingOffer) return;
+    dismissingOffer = true;
+    wifiOffer.classList.add('wifi-offer-leave');
+    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150;
+    setTimeout(() => {
+      wifiOffer.close();
+      wifiOffer.classList.remove('wifi-offer-leave');
+      wifiOffers.shift();
+      dismissingOffer = false;
+      showWifiOffer();
+    }, delay);
+  }
+  wifiAccept.addEventListener('click', event => {
+    if (dismissingOffer) { event.preventDefault(); return; }
+    closeWifiOffer();
+  });
+  wifiDecline.addEventListener('click', closeWifiOffer);
+  wifiOffer.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeWifiOffer();
+  });
+
   function connectWebSocket() {
 
 
@@ -625,6 +676,7 @@
         timestamp_ms:Date.parse(i.Time), image_url:i.Kind === 'image' ? fileUrl(i.ID) : undefined
       }));
       renderHistory();
+      updateWifiOffers(state.history);
       const item = state.history.find(i => i.id === msg.Latest);
       if (item && item.id !== latestId) {
         latestId = item.id;

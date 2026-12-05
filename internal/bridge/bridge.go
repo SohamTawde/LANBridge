@@ -29,16 +29,17 @@ import (
 )
 
 type Bridge struct {
-	Dir      string
-	Config   config.Config
-	Watcher  *clipboard.Watcher
-	Approve  func(context.Context, transfer.Offer) bool
-	History  history.Ring
-	Tokens   pairing.Tokens
-	registry discovery.PeerRegistry
-	mu       sync.Mutex
-	peers    map[string]*peer
-	mobile   *web.Server
+	Dir                string
+	Config             config.Config
+	Watcher            *clipboard.Watcher
+	Approve            func(context.Context, transfer.Offer) bool
+	ConfirmMobileFiles bool
+	History            history.Ring
+	Tokens             pairing.Tokens
+	registry           discovery.PeerRegistry
+	mu                 sync.Mutex
+	peers              map[string]*peer
+	mobile             *web.Server
 }
 
 func (b *Bridge) connected() []*peer {
@@ -200,7 +201,7 @@ func (b *Bridge) Run(ctx context.Context) error {
 	if e != nil {
 		return e
 	}
-	b.mobile, e = web.New(web.Settings{Name: b.Config.DeviceName, Dir: b.Config.DownloadDir, AllowPublic: b.Config.AllowNonPrivateSubnets, AutoAccept: int64(b.Config.AutoAcceptMaxMB) << 20, Tokens: &b.Tokens, Approve: b.Approve,
+	b.mobile, e = web.New(web.Settings{Name: b.Config.DeviceName, Dir: b.Config.DownloadDir, AllowPublic: b.Config.AllowNonPrivateSubnets, AutoAccept: int64(b.Config.AutoAcceptMaxMB) << 20, ConfirmFiles: b.ConfirmMobileFiles, Tokens: &b.Tokens, Approve: b.Approve,
 		Apply: func(ctx context.Context, text string) error {
 			if b.Watcher == nil {
 				return errors.New("clipboard unavailable")

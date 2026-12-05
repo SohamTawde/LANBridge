@@ -96,6 +96,14 @@ act("sharing",async () => { $("sharing").disabled=true; try { await api.Toggle()
 act("clip-toggle-btn",async () => { await api.Pause(!state.Paused); await refresh(); });
 $("clip-textarea").oninput = draft;
 act("clip-sync-btn",async () => { await window.runtime.ClipboardSetText($("clip-textarea").value); toast("Copied to clipboard."); });
+act("nav-bridge", () => $("clip-textarea").focus());
+act("nav-history", () => $("history-search").focus());
+act("nav-settings", () => $("open-settings-btn").click());
+act("clip-paste-btn", async () => {
+  const text = await window.runtime.ClipboardGetText();
+  if (text) { $("clip-textarea").value = text; draft(); $("clip-textarea").focus(); }
+  else toast("Your clipboard has no text.");
+});
 act("clip-clear-btn",() => { $("clip-textarea").value=""; draft(); });
 async function send(paths) {
   if (!paths?.length || sending) return;
@@ -122,8 +130,14 @@ for (const tab of document.querySelectorAll(".filter-tab")) tab.onclick=() => {
   }
   activity();
 };
-function setTheme(theme) { document.documentElement.dataset.theme=theme; localStorage.setItem("theme",theme); }
-setTheme(localStorage.getItem("theme")==="light" ? "light" : "dark");
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("theme", theme);
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  $("theme-toggle").setAttribute("aria-label", label);
+  $("theme-toggle").title = label;
+}
+setTheme(localStorage.getItem("theme")==="dark" ? "dark" : "light");
 act("theme-toggle",() => setTheme(document.documentElement.dataset.theme==="dark" ? "light":"dark"));
 let qrRequest = 0;
 function clearCode() {
@@ -228,3 +242,67 @@ act("bluetooth-send", async () => {
   toast("Choose a file and accept it on the phone.");
   await api.SendBluetooth($("bluetooth-device").value);
 });
+
+const fileDialog = $("incoming-file-dialog");
+const closeDialog = $("desktop-close-dialog");
+let currentOffer = null;
+let decidingFile = false;
+let offerRequest = 0;
+
+function offerSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KiB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
+}
+
+async function showIncomingFiles() {
+  const request = ++offerRequest;
+  const offers = await api.IncomingFiles();
+  if (request !== offerRequest || decidingFile) return;
+  currentOffer = offers?.[0] || null;
+  if (!currentOffer) { if (fileDialog.open) fileDialog.close(); return; }
+  $("incoming-name").textContent = currentOffer.Name;
+  $("incoming-size").textContent = offerSize(currentOffer.Size);
+  if (!fileDialog.open) {
+    if (closeDialog.open) closeDialog.close();
+    fileDialog.showModal();
+    $("incoming-decline").focus();
+  }
+}
+
+async function decideFile(accepted) {
+  if (!currentOffer || decidingFile) return;
+  decidingFile = true;
+  const id = currentOffer.ID;
+  try {
+    await api.DecideFile(id, accepted);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      fileDialog.classList.add("decision-leave");
+      await new Promise(resolve => setTimeout(resolve, 155));
+    }
+  } finally {
+    fileDialog.classList.remove("decision-leave");
+    if (fileDialog.open) fileDialog.close();
+    decidingFile = false;
+    await showIncomingFiles();
+  }
+}
+
+act("incoming-accept", () => decideFile(true));
+act("incoming-decline", () => decideFile(false));
+fileDialog.oncancel = event => {
+  event.preventDefault();
+  decideFile(false).catch(toast);
+};
+act("desktop-close-cancel", () => closeDialog.close());
+act("desktop-hide", async () => { await api.HideToTray(); closeDialog.close(); });
+act("desktop-quit", () => api.QuitDesktop());
+window.runtime.EventsOn("incoming-files", () => showIncomingFiles().catch(toast));
+window.runtime.EventsOn("close-choice", () => {
+  if (!closeDialog.open && !fileDialog.open) {
+    closeDialog.showModal();
+    $("desktop-close-cancel").focus();
+  }
+});
+
+showIncomingFiles().catch(toast);

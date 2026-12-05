@@ -1154,3 +1154,152 @@ input:focus-visible,
 }
 
 [hidden]{display:none!important} #pairPrompt{margin-bottom:16px}
+/* Prism */
+:root {
+  color-scheme: light;
+  --bg: #fbf8f4;
+  --bar-bg: #fbf8f4;
+  --surface: #fffdfa;
+  --surface-inset: #f9f3fd;
+  --surface-hover: #eee4fc;
+  --border: #dfd4e7;
+  --border-strong: #bfb0ce;
+  --text: #211345;
+  --text-muted: #524466;
+  --text-dim: #625071;
+  --cta-bg: #6037ec;
+  --cta-text: white;
+  --cta-hover: #4822cb;
+  --pill-bg: #fffdfa;
+  --pill-border: #22134029;
+  --pill-thumb: #6037ec;
+  --pill-highlight: #fff5;
+  --pill-shadow: 0 6px 16px #28174020;
+  --green: #086944;
+  --amber: #8c4d10;
+  --red: #ac274b;
+  --radius: 14px;
+}
+.status-bar { min-height: 56px; padding-inline: 18px; border: 0; }
+.brand__mark svg { width: 23px; height: 23px; }
+.brand__name { font-size: 22px; letter-spacing: -.045em; }
+.main-grid { padding-top: 5px; padding-inline: 16px; gap: 14px; }
+#viewBridge { gap: 14px; }
+#targetBadge {
+  width: 100%;
+  min-height: 51px;
+  padding: 10px 13px;
+  gap: 10px;
+  background: #c4f1e1;
+  border: 0;
+  border-radius: 12px;
+  color: #211345;
+  font-size: 15px;
+  text-align: left;
+}
+#targetBadge .target-badge__icon svg { width: 22px; height: 22px; }
+#targetBadge .target-badge__text { flex: 1; max-width: none; font-family: var(--font-sans); }
+.prism-clipboard {
+  padding: 13px;
+  border-radius: 14px;
+  background: #ff9e88;
+  gap: 7px;
+}
+.prism-clipboard .section__head { padding: 0; gap: 8px; }
+.prism-clipboard .section__label { display: flex; align-items: center; gap: 9px; font-size: 19px; letter-spacing: -.035em; text-transform: none; color: #211345; }
+.prism-clipboard .section__meta { color: #4b315b; }
+.prism-clipboard-icon { position: relative; width: 13px; height: 16px; border: 1.7px solid currentColor; border-radius: 3px; }
+.prism-clipboard-icon::before { content: ""; position: absolute; width: 5px; height: 3px; left: 2px; top: -3px; border: 1.5px solid currentColor; border-radius: 2px; background: #ff9e88; }
+.prism-clipboard .panel { background: #fffaf6; border-color: #6a3f2836; border-radius: 9px; }
+.prism-clipboard .clip-toolbar { min-height: 35px; background: transparent; border-color: #6a3f2825; }
+.prism-clipboard .clip-toolbar__tag { display: none; }
+.prism-clipboard .clip-toolbar__actions { margin-left: auto; }
+.prism-clipboard .tool-btn { min-height: 34px; }
+.prism-clipboard .clip-textarea { min-height: 72px; padding: 10px 11px; background: transparent; font-family: var(--font-sans); }
+.prism-clipboard .btn-row { margin-top: 0; }
+.prism-clipboard .btn-row .btn { min-height: 40px; font-size: 13px; }
+.prism-clipboard .btn--secondary { background: #fff4ed; color: #211345; border-color: #6a3f2836; }
+.nearby-actions { gap: 11px; }
+.nearby-actions .dropzone, .nearby-bluetooth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 730;
+  letter-spacing: -.025em;
+  text-decoration: none;
+}
+.nearby-actions .dropzone { color: #fff; background: #6037ec; }
+.nearby-actions .dropzone.is-dragover { background: #4822cb; }
+.nearby-actions .dropzone__title, .nearby-actions .dropzone__left svg { color: white; }
+.nearby-actions .dropzone__title { font-size: 16px; }
+.nearby-bluetooth { background: #c4f1e1; color: #211345; }
+.nearby-chevron { font-size: 25px; line-height: 1; font-weight: 400; }
+.nearby-bluetooth-icon { display: grid; place-items: center; width: 23px; height: 23px; font-size: 19px; }
+.nearby-bluetooth .nearby-chevron { margin-left: auto; }
+.pill-nav__item { flex-direction: column; gap: 2px; min-height: 49px; font-size: 11px; }
+.pill-nav__item.is-active { color: white; }
+
+/* Prism Dark uses the same layout and interaction colors as Prism Light. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14101d;
+  --bar-bg: #14101d;
+  --surface: #1b1527;
+  --surface-inset: #191323;
+  --surface-hover: #312243;
+  --border: #49365e;
+  --border-strong: #77618b;
+  --text: #f8f2fc;
+  --text-muted: #d2c3df;
+  --text-dim: #b8a7c8;
+  --cta-bg: #7144f4;
+  --cta-text: white;
+  --cta-hover: #855ffa;
+  --pill-bg: #221a30;
+  --pill-border: #5f4b75;
+  --pill-thumb: #7144f4;
+  --pill-highlight: #fff2;
+  --pill-shadow: 0 6px 20px #0005;
+  --green: #93f0c6;
+  --amber: #ffc183;
+  --red: #ff9cae;
+}
+.status-bar__right { display: flex; align-items: center; gap: 8px; }
+.theme-switch { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; color: var(--text); font-size: 21px; text-decoration: none; }
+.theme-switch:focus-visible { outline: 2px solid var(--cta-bg); }
+html[data-theme="dark"] #targetBadge,
+html[data-theme="dark"] .nearby-bluetooth { background: #173f34; color: #bff3de; }
+html[data-theme="dark"] .prism-clipboard,
+html[data-theme="dark"] .prism-clipboard-icon::before { background: #17374a; }
+html[data-theme="dark"] .prism-clipboard .section__label { color: #a6d8ff; }
+html[data-theme="dark"] .prism-clipboard .section__meta { color: #c9c0df; }
+html[data-theme="dark"] .prism-clipboard .panel,
+html[data-theme="dark"] .prism-clipboard .btn--secondary { background: #1d1628; color: var(--text); border-color: #78648e; }
+html[data-theme="dark"] .prism-clipboard .clip-toolbar { border-color: #59466e; }
+html[data-theme="dark"] .nearby-actions .dropzone { background: var(--cta-bg); }
+html[data-theme="dark"] .nearby-actions .dropzone.is-dragover { background: var(--cta-hover); }
+
+.wifi-offer {
+  box-sizing: border-box;
+  width: min(380px, calc(100% - 36px));
+  border: 1px solid var(--border-strong);
+  border-radius: 17px;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+}
+.wifi-offer::backdrop { background: #171125a8; }
+.wifi-offer[open] { animation: offer-in 210ms ease-out both; }
+.wifi-offer h2 { margin: 0 0 12px; font-size: 21px; }
+.wifi-offer p { margin: 8px 0; overflow-wrap: anywhere; }
+#wifi-offer-size { color: var(--text-muted); }
+.wifi-offer[open].wifi-offer-leave { animation: offer-out 145ms ease-in both; }
+@keyframes offer-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes offer-out { to { opacity: 0; transform: translateY(10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .wifi-offer[open], .wifi-offer[open].wifi-offer-leave { animation: none; } }

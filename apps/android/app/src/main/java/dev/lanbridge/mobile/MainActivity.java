@@ -11,15 +11,19 @@ import android.widget.*;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 import java.io.*;
-import java.net.HttpURLConnection;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import java.net.URI;
-import java.net.URL;
 import java.util.ArrayList;
-import java.util.concurrent.*;
 
 public final class MainActivity extends Activity {
-  private static final int PICK = 10, SAVE = 11;
-  private final ExecutorService transfers = Executors.newSingleThreadExecutor();
+  private static final int PICK = 10, SAVE = 11, NEARBY_PICK = 12, BLUETOOTH_PERMISSION = 13, NOTIFICATIONS = 14, DISCOVERY_PERMISSION = 15;
+  private Intent pendingTransfer;
+  private String nearbyDevice;
+  private Runnable stopNearbyScan;
   private static final String HOME = "https://mobile.lanbridge.invalid";
   private WebView web;
   private LinearLayout page;
@@ -33,9 +37,9 @@ public final class MainActivity extends Activity {
     setTheme(R.style.AppTheme);
     super.onCreate(state);
     page = new LinearLayout(this);
-    getWindow().setStatusBarColor(Color.rgb(10, 10, 12));
+    PrismTheme.applyWindow(this);
     page.setOrientation(LinearLayout.VERTICAL);
-    page.setBackgroundColor(Color.rgb(10, 10, 12));
+    page.setBackgroundColor(color(0xfffbf8f4, 0xff14101d));
     page.setOnApplyWindowInsetsListener((v, insets) -> {
       v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
           insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
@@ -52,14 +56,38 @@ public final class MainActivity extends Activity {
       pairing(shared);
     else
       open(HOME + "/mobile/index.html");
-    if (state != null)
+    if (state != null) {
       download = state.getString("download");
+      nearbyDevice = state.getString("nearbyDevice");
+    }
   }
   @Override
   protected void onSaveInstanceState(Bundle state) {
     super.onSaveInstanceState(state);
     state.putString("download", download);
+    state.putString("nearbyDevice", nearbyDevice);
   }
+  private int color(int light, int dark) {
+    return PrismTheme.color(this, light, dark);
+  }
+
+  private void applyWebTheme(WebView view, Runnable after) {
+    boolean dark = PrismTheme.isDark(this);
+    int background = color(0xfffbf8f4, 0xff14101d);
+    page.setBackgroundColor(background);
+    view.setBackgroundColor(background);
+    PrismTheme.applyWindow(this);
+    String mode = dark ? "dark" : "light";
+    String nextMode = dark ? "light" : "dark";
+    String icon = dark ? "☀" : "☾";
+    view.evaluateJavascript("(function(){document.documentElement.dataset.theme='" + mode
+        + "';const toggle=document.getElementById('mobile-theme-toggle');if(toggle){"
+        + "toggle.setAttribute('aria-label','Switch to " + nextMode + " theme');"
+        + "toggle.firstElementChild.textContent='" + icon + "';}})()", result -> {
+          if (web == view && after != null) after.run();
+        });
+  }
+
   private int dp(int value) {
     return Math.round(value * getResources().getDisplayMetrics().density);
   }
@@ -67,7 +95,7 @@ public final class MainActivity extends Activity {
     TextView v = new TextView(this);
     v.setText(text);
     v.setTextSize(size);
-    v.setTextColor(Color.rgb(235, 235, 240));
+    v.setTextColor(color(0xff211345, 0xfff8f2fc));
     return v;
   }
   private android.graphics.drawable.GradientDrawable surface(int color, int radius) {
@@ -84,10 +112,10 @@ public final class MainActivity extends Activity {
   private Button button(String title, boolean primary, Runnable action) {
     Button b = new Button(this);
     b.setAllCaps(false);
-    b.setTextColor(primary ? 0xff0a0a0c : 0xfff4f4f5);
+    b.setTextColor(primary ? Color.WHITE : color(0xff211345, 0xfff8f2fc));
     b.setBackground(new android.graphics.drawable.RippleDrawable(
         android.content.res.ColorStateList.valueOf(0x309999aa),
-        surface(primary ? 0xfff4f4f5 : 0xff23252c, 14), null));
+        surface(primary ? color(0xff6037ec, 0xff7144f4) : color(0xffe8dbff, 0xff41305e), 14), null));
     b.setText(title);
     b.setOnClickListener(v -> action.run());
     return b;
@@ -134,14 +162,14 @@ public final class MainActivity extends Activity {
                    .setOrientationLocked(true)
                    .initiateScan()), 24, 52);
     invitation = new EditText(this);
-    invitation.setTextColor(Color.WHITE);
-    invitation.setHintTextColor(Color.LTGRAY);
+    invitation.setTextColor(color(0xff211345, 0xfff8f2fc));
+    invitation.setHintTextColor(color(0xff655678, 0xffb8a7c8));
     invitation.setSingleLine(true);
     invitation.setHint("Paste invitation URL");
     invitation.setText(initial);
     invitation.setInputType(
         android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-    invitation.setBackground(surface(0xff17191d, 12));
+    invitation.setBackground(surface(color(0xfffffdfa, 0xff1b1527), 12));
     invitation.setPadding(dp(14), 0, dp(14), 0);
     addRow(panel, invitation, 18, 52);
     addRow(panel, button("Connect", false, () -> join(invitation.getText().toString())), 10, 48);
@@ -191,9 +219,11 @@ public final class MainActivity extends Activity {
     final boolean offline = url.equals(HOME + "/mobile/index.html");
     origin = offline ? HOME : base(url);
     final String allowed = origin;
+    final String appPage = allowed + "/mobile/index.html";
+    final boolean[] ready = {false};
     web = new WebView(this);
-    web.setBackgroundColor(0xff0a0a0c);
-    web.setAlpha(0);
+    web.setBackgroundColor(color(0xfffbf8f4, 0xff14101d));
+
     page.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
@@ -206,6 +236,15 @@ public final class MainActivity extends Activity {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
         String next = r.getUrl().toString();
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/theme")) {
+          PrismTheme.toggle(MainActivity.this);
+          applyWebTheme(view, null);
+          return true;
+        }
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/nearby-send")) {
+          chooseNearbyDevice();
+          return true;
+        }
         if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/bluetooth")) {
           startActivity(new Intent(MainActivity.this, BluetoothReceiveActivity.class));
           return true;
@@ -244,18 +283,33 @@ public final class MainActivity extends Activity {
       }
       @Override
       public void onPageFinished(WebView view, String address) {
-        if ((allowed + "/").equals(address) && view == web) {
+        if (view != web) return;
+        if ((allowed + "/").equals(address)) {
           getPreferences(0).edit().putString("desktop", allowed + "/").apply();
           CookieManager.getInstance().flush();
-          view.loadUrl(allowed + "/mobile/index.html");
+          view.loadUrl(appPage);
           return;
+        }
+        if (!ready[0] && address.equals(appPage)) {
+          ready[0] = true;
+          applyWebTheme(view, null);
         }
       }
       @Override
       public void onPageCommitVisible(WebView view, String address) {
-        if (view == web && !address.equals(allowed + "/")) {
-          view.animate().alpha(1).setDuration(180).start();
+        if (view == web && address.equals(appPage)) {
+          ready[0] = true;
+          applyWebTheme(view, null);
         }
+      }
+      @Override
+      public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        if (view == web) {
+          releaseWeb();
+          pairing("");
+          message.setText("The workspace stopped loading. Go back to reopen LANBridge.");
+        }
+        return true;
       }
       @Override
       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -303,6 +357,16 @@ public final class MainActivity extends Activity {
         (link, agent, disposition, type,
             length) -> save(link, URLUtil.guessFileName(link, disposition, null)));
     web.loadUrl(url);
+    WebView opening = web;
+    opening.postDelayed(() -> {
+      if (opening != web || ready[0]) return;
+      if (offline) {
+        pairing("");
+        message.setText("The workspace did not load. Go back to retry.");
+      } else {
+        open(HOME + "/mobile/index.html");
+      }
+    }, 9000);
   }
   private void save(String url, String name) {
     if (download != null || origin == null || !origin.equals(base(url))
@@ -342,8 +406,16 @@ public final class MainActivity extends Activity {
           uris.add(data.getData());
       }
       uris.removeIf(u -> u == null || !"content".equals(u.getScheme()));
-      selection.onReceiveValue(uris.isEmpty() ? null : uris.toArray(new Uri[0]));
+      selection.onReceiveValue(null);
       selection = null;
+      String host = base(origin);
+      if (host != null && !uris.isEmpty()) {
+        String url = host + "/api/upload";
+        Intent request = new Intent(this, TransferService.class).setAction(TransferService.UPLOAD)
+            .putExtra("url", url).putExtra("origin", host)
+            .putExtra("cookie", CookieManager.getInstance().getCookie(url));
+        startFiles(request, uris);
+      }
     }
     if (req == SAVE) {
       String url = download;
@@ -352,36 +424,161 @@ public final class MainActivity extends Activity {
           || !java.util.Objects.equals(origin, base(url)))
         return;
       Uri dest = data.getData();
-      String cookie = CookieManager.getInstance().getCookie(url);
-      transfers.execute(() -> {
-        HttpURLConnection c = null;
-        try {
-          c = (HttpURLConnection) new URL(url).openConnection();
-          c.setInstanceFollowRedirects(false);
-          c.setConnectTimeout(10000);
-          c.setReadTimeout(30000);
-          if (cookie != null)
-            c.setRequestProperty("Cookie", cookie);
-          if (c.getResponseCode() != 200)
-            throw new IOException();
-          try (InputStream in = c.getInputStream();
-               OutputStream out = getContentResolver().openOutputStream(dest, "wt")) {
-            if (out == null)
-              throw new IOException();
-            byte[] b = new byte[65536];
-            int n;
-            while ((n = in.read(b)) != -1) out.write(b, 0, n);
-          }
-          toast("File saved");
-        } catch (Exception e) {
-          toast("Download interrupted. Choose the item again to retry.");
-        } finally {
-          if (c != null)
-            c.disconnect();
-        }
-      });
+      if (!"content".equals(dest.getScheme())) return;
+      Intent request = new Intent(this, TransferService.class).setAction(TransferService.DOWNLOAD)
+          .setData(dest).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+          .putExtra("url", url).putExtra("destination", dest)
+          .putExtra("cookie", CookieManager.getInstance().getCookie(url));
+      startTransfer(request);
+    }
+    if (req == NEARBY_PICK) {
+      String device = nearbyDevice;
+      nearbyDevice = null;
+      if (result != RESULT_OK || data == null || device == null || data.getData() == null
+          || !"content".equals(data.getData().getScheme())) return;
+      ArrayList<Uri> files = new ArrayList<>();
+      files.add(data.getData());
+      startFiles(new Intent(this, TransferService.class).setAction(TransferService.NEARBY)
+          .putExtra("device", device), files);
     }
   }
+
+  private void chooseNearbyDevice() {
+    if (Build.VERSION.SDK_INT >= 31
+        && checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+      requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, BLUETOOTH_PERMISSION);
+      return;
+    }
+    BluetoothManager manager = getSystemService(BluetoothManager.class);
+    android.bluetooth.BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+    if (adapter == null || !adapter.isEnabled()) { toast("Turn on Bluetooth to share nearby."); return; }
+    ArrayList<BluetoothDevice> devices = new ArrayList<>(adapter.getBondedDevices());
+    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Send to a nearby phone")
+        .setNegativeButton("Cancel", null);
+    if (Build.VERSION.SDK_INT >= 31) {
+      dialog.setPositiveButton("Find nearby", (view, which) -> {
+        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
+          requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_SCAN}, DISCOVERY_PERMISSION);
+        else scanNearby(adapter);
+      });
+    }
+    if (devices.isEmpty()) dialog.setMessage("Make the other phone visible from its LANBridge Bluetooth receive screen.");
+    else {
+      String[] names = new String[devices.size()];
+      for (int i = 0; i < devices.size(); i++) names[i] = nearbyName(devices.get(i));
+      dialog.setItems(names, (view, index) -> pickNearbyFile(devices.get(index)));
+    }
+    dialog.show();
+  }
+
+  private String nearbyName(BluetoothDevice device) {
+    String name = device.getName();
+    return name != null && !name.trim().isEmpty() ? name : "Bluetooth " + device.getAddress().substring(12);
+  }
+
+  private void pickNearbyFile(BluetoothDevice device) {
+    nearbyDevice = device.getAddress();
+    try {
+      startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+          .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), NEARBY_PICK);
+    } catch (ActivityNotFoundException e) { toast("No file picker available."); }
+  }
+
+  private void scanNearby(BluetoothAdapter adapter) {
+    if (stopNearbyScan != null) stopNearbyScan.run();
+    ArrayList<BluetoothDevice> devices = new ArrayList<>();
+    ArrayAdapter<String> names = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+    TextView hint = label("Searching… Make the receiving phone visible in LANBridge.", 15);
+    hint.setPadding(dp(18), dp(14), dp(18), dp(10));
+    ListView list = new ListView(this);
+    list.addHeaderView(hint, null, false);
+    list.setAdapter(names);
+    AlertDialog picker = new AlertDialog.Builder(this).setTitle("Nearby Bluetooth devices")
+        .setView(list).setNegativeButton("Cancel", null).create();
+    BroadcastReceiver scan = new BroadcastReceiver() {
+      @Override public void onReceive(Context context, Intent intent) {
+        if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(intent.getAction())) {
+          hint.setText(devices.isEmpty() ? "No devices found. Make the receiver visible and try again."
+              : "Choose the phone that has LANBridge open.");
+          return;
+        }
+        BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+        if (device != null && !devices.contains(device)) {
+          devices.add(device);
+          names.add(nearbyName(device));
+        }
+      }
+    };
+    IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
+    filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
+    if (Build.VERSION.SDK_INT >= 33) registerReceiver(scan, filter, Context.RECEIVER_EXPORTED);
+    else registerReceiver(scan, filter);
+    stopNearbyScan = () -> {
+      stopNearbyScan = null;
+      unregisterReceiver(scan);
+      adapter.cancelDiscovery();
+    };
+    picker.setOnDismissListener(dialog -> { if (stopNearbyScan != null) stopNearbyScan.run(); });
+    list.setOnItemClickListener((parent, view, position, id) -> {
+      BluetoothDevice device = devices.get(position - 1);
+      picker.dismiss();
+      pickNearbyFile(device);
+    });
+    picker.show();
+    if (!adapter.startDiscovery()) hint.setText("Could not start discovery. Check Bluetooth and try again.");
+  }
+
+  private void startFiles(Intent request, ArrayList<Uri> files) {
+    ClipData access = ClipData.newRawUri("Transfer files", files.get(0));
+    for (int i = 1; i < files.size(); i++) access.addItem(new ClipData.Item(files.get(i)));
+    request.setClipData(access);
+    request.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    request.putParcelableArrayListExtra("files", files);
+    startTransfer(request);
+  }
+
+  private void startTransfer(Intent request) {
+    if (Build.VERSION.SDK_INT >= 33
+        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        && !getPreferences(0).getBoolean("askedTransferNotifications", false)) {
+      pendingTransfer = request;
+      new AlertDialog.Builder(this).setTitle("Keep the transfer running?")
+          .setMessage("LANBridge runs this transfer in the background so you can lock your phone or leave the app. Allow notifications to see its status.")
+          .setPositiveButton("Continue", (dialog, which) -> {
+            getPreferences(0).edit().putBoolean("askedTransferNotifications", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
+          })
+          .setNegativeButton("Cancel transfer", (dialog, which) -> pendingTransfer = null)
+          .setOnCancelListener(dialog -> pendingTransfer = null).show();
+      return;
+    }
+    launchTransfer(request);
+  }
+
+  private void launchTransfer(Intent request) {
+    try {
+      startForegroundService(request);
+      toast("Transfer started");
+    } catch (RuntimeException e) { toast("Could not start transfer. Reopen LANBridge and try again."); }
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(code, permissions, results);
+    if (code == BLUETOOTH_PERMISSION && results.length > 0
+        && results[0] == PackageManager.PERMISSION_GRANTED) chooseNearbyDevice();
+    if (code == DISCOVERY_PERMISSION && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+      BluetoothManager manager = getSystemService(BluetoothManager.class);
+      if (manager != null && manager.getAdapter() != null && manager.getAdapter().isEnabled())
+        scanNearby(manager.getAdapter());
+    }
+    if (code == NOTIFICATIONS && pendingTransfer != null) {
+      Intent request = pendingTransfer;
+      pendingTransfer = null;
+      launchTransfer(request);
+    }
+  }
+
   @Override
   public void onBackPressed() {
     if (web == null) {
@@ -392,8 +589,9 @@ public final class MainActivity extends Activity {
   }
   @Override
   protected void onDestroy() {
+    if (stopNearbyScan != null) stopNearbyScan.run();
     releaseWeb();
-    transfers.shutdown();
+
     super.onDestroy();
   }
 }

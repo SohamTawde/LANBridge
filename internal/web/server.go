@@ -36,13 +36,14 @@ import (
 var assets embed.FS
 
 type Settings struct {
-	Name, Dir   string
-	AllowPublic bool
-	AutoAccept  int64
-	Tokens      *pairing.Tokens
-	Apply       func(context.Context, string) error
-	Approve     func(context.Context, transfer.Offer) bool
-	Received    func(string, int64)
+	Name, Dir    string
+	AllowPublic  bool
+	AutoAccept   int64
+	ConfirmFiles bool
+	Tokens       *pairing.Tokens
+	Apply        func(context.Context, string) error
+	Approve      func(context.Context, transfer.Offer) bool
+	Received     func(string, int64)
 }
 type Entry struct {
 	ID, Kind, Name string
@@ -314,7 +315,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	name := part.FileName()
 	id := randomID()
-	if size > s.cfg.AutoAccept && (s.cfg.Approve == nil || !s.cfg.Approve(r.Context(), transfer.Offer{ID: id, Name: name, Size: size})) {
+	if (s.cfg.ConfirmFiles || size > s.cfg.AutoAccept) && (s.cfg.Approve == nil || !s.cfg.Approve(r.Context(), transfer.Offer{ID: id, Name: name, Size: size})) {
 		http.Error(w, "Desktop declined file", 403)
 		return
 	}

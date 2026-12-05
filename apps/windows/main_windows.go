@@ -5,7 +5,6 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"strings"
 	"sync"
@@ -16,7 +15,6 @@ import (
 	"github.com/soham/lanbridge/internal/config"
 	"github.com/soham/lanbridge/internal/history"
 	"github.com/soham/lanbridge/internal/ipc"
-	"github.com/soham/lanbridge/internal/transfer"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -27,11 +25,12 @@ import (
 var assets embed.FS
 
 type Desktop struct {
-	ctx  context.Context
-	dir  string
-	mu   sync.Mutex
-	stop context.CancelFunc
-	done chan struct{}
+	ctx    context.Context
+	dir    string
+	mu     sync.Mutex
+	stop   context.CancelFunc
+	done   chan struct{}
+	window desktopWindow
 }
 type Dashboard struct {
 	Name                                    string
@@ -93,19 +92,12 @@ func (d *Desktop) Toggle() error {
 	if err != nil {
 		return errors.New("Couldn’t load sharing preferences.")
 	}
-	b := bridge.Bridge{Dir: d.dir, Config: cfg}
+	b := bridge.Bridge{Dir: d.dir, Config: cfg, ConfirmMobileFiles: true, Approve: d.approveFile}
 	backend, err := clipboard.Open()
 	if err == nil {
 		b.Watcher = &clipboard.Watcher{Backend: backend, Images: cfg.SyncImages, MaxImageBytes: int64(cfg.MaxClipboardImageMB) << 20}
 	} else if cfg.ClipboardSyncEnabled {
 		return errors.New("Windows clipboard is unavailable.")
-	}
-	b.Approve = func(ctx context.Context, o transfer.Offer) bool {
-		if ctx.Err() != nil {
-			return false
-		}
-		answer, err := wr.MessageDialog(d.ctx, wr.MessageDialogOptions{Type: wr.QuestionDialog, Title: "Incoming file", Message: fmt.Sprintf("Receive %q (%d bytes)?", o.Name, o.Size), Buttons: []string{"Yes", "No"}, DefaultButton: "No", CancelButton: "No"})
-		return err == nil && answer == "Yes" && ctx.Err() == nil
 	}
 	ctx, cancel := context.WithCancel(d.ctx)
 	done := make(chan struct{})
@@ -124,6 +116,7 @@ func (d *Desktop) Toggle() error {
 	return nil
 }
 func (d *Desktop) shutdown(context.Context) {
+	d.stopTray()
 	d.mu.Lock()
 	if d.stop != nil {
 		d.stop()
@@ -176,7 +169,12 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	err = wails.Run(&options.App{Title: "LANBridge Desktop", Frameless: true, Width: 1200, Height: 740, MinWidth: 840, MinHeight: 540, BackgroundColour: options.NewRGB(12, 13, 16), AssetServer: &assetserver.Options{Assets: ui}, OnStartup: func(ctx context.Context) { d.ctx = ctx }, OnShutdown: d.shutdown, Bind: []interface{}{d}, DragAndDrop: &options.DragAndDrop{EnableFileDrop: true}})
+	err = wails.Run(&options.App{
+		Title: "LANBridge Desktop", Frameless: true, Width: 1200, Height: 740, MinWidth: 840, MinHeight: 540,
+		BackgroundColour: options.NewRGB(12, 13, 16), AssetServer: &assetserver.Options{Assets: ui},
+		OnStartup: func(ctx context.Context) { d.ctx = ctx }, OnDomReady: d.startTray, OnBeforeClose: d.beforeClose,
+		OnShutdown: d.shutdown, Bind: []interface{}{d}, DragAndDrop: &options.DragAndDrop{EnableFileDrop: true},
+	})
 	if err != nil {
 		panic(err)
 	}

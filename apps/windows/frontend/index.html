@@ -1,8 +1,9 @@
-<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<!DOCTYPE html><html lang="en" data-theme="light"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LANBridge</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="prism.css">
 </head>
 <body>
   <div class="launch-mark" aria-hidden="true">
@@ -56,8 +57,13 @@
     <main class="workstation-grid">
       <!-- ZONE 1: Left Sidebar (260px) — LAN Devices & Pairing -->
       <aside class="sidebar-left" aria-label="LAN Devices and Pairing">
+        <nav class="workspace-nav" aria-label="Workspace shortcuts">
+          <button type="button" id="nav-bridge"><span aria-hidden="true">⌂</span> Bridge</button>
+          <button type="button" id="nav-history"><span aria-hidden="true">◷</span> History</button>
+          <button type="button" id="nav-settings"><span aria-hidden="true">⚙</span> Settings</button>
+        </nav>
         
-        <section class="panel-section local-node-card">
+        <section class="panel-section local-node-card"><h2 class="section-title">Connected devices</h2>
           <div class="node-title-row">
             <span class="status-dot online"></span>
             <h2 class="local-node-name" id="local-node-name">This desktop</h2>
@@ -122,28 +128,34 @@
       <!-- ZONE 2: Center Workspace — Split Clipboard & Drop Zone -->
       <section class="center-workspace" aria-label="Clipboard and File Transfers">
       
-        <!-- Top Half: Live Clipboard Inspector -->
-        <section class="workspace-pane clipboard-pane" aria-label="Live Clipboard">
-          <div class="pane-header">
-            <div class="pane-header-left">
-              <h2 class="pane-title">Clipboard</h2>
-              <span class="pane-meta" id="clip-source-tag">This desktop</span>
-            </div>
-            <div class="pane-header-right">
-              <span class="meta-stat mono" id="clip-stats">0 chars</span>
-              <div class="btn-group">
-                
-                <button class="btn-primary btn-sm" id="clip-sync-btn" type="button">Copy</button>
-                <button class="btn-ghost btn-sm" id="clip-clear-btn" type="button">Clear</button>
-              </div>
-            </div>
+        <section class="workspace-pane clipboard-pane" aria-label="Clipboard">
+          <div class="clip-heading">
+            <span class="clipboard-mark" aria-hidden="true"></span>
+            <div><h2>Clipboard</h2><p id="clip-source-tag">This desktop</p></div>
           </div>
-
           <div class="clipboard-body">
-            <textarea id="clip-textarea" class="clip-textarea mono" spellcheck="false" placeholder="Type or paste text to share…" aria-label="Clipboard text content"></textarea></div></section>
+            <textarea id="clip-textarea" class="clip-textarea" spellcheck="false" placeholder="Type or paste text to share…" aria-label="Clipboard text content"></textarea>
+          </div>
+          <div class="clip-actions">
+            <button class="btn-secondary" id="clip-paste-btn" type="button">Paste</button>
+            <button class="btn-ghost" id="clip-clear-btn" type="button">Clear</button>
+            <span class="meta-stat mono" id="clip-stats">0 chars</span>
+            <button class="btn-primary" id="clip-sync-btn" type="button">Copy</button>
+          </div>
+        </section>
 
         <!-- Bottom Half: Multi-File Drop & Active Transfers -->
         <section class="workspace-pane transfers-pane" aria-label="File Transfers">
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop files here or click to select files">
+
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <strong class="drop-title">Send files</strong><span class="dropzone-primary">Drop files here or <span class="link-accent">browse</span></span><span class="folder-mark" aria-hidden="true"></span>
+          </div>
+
           <div class="pane-header">
             <div class="pane-header-left">
               <h2 class="pane-title">Transfers</h2>
@@ -152,16 +164,6 @@
             <div class="pane-header-right">
               <button class="btn-secondary btn-sm" id="bluetooth-files" type="button">Bluetooth files</button><button class="btn-ghost btn-sm" id="clear-completed-btn" type="button">Clear Done</button>
             </div>
-          </div>
-
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop files here or click to select files">
-            
-            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
-            <span class="dropzone-primary">Drop files here or <span class="link-accent">browse</span></span>
           </div>
 
           <div class="transfer-table-wrap">
@@ -187,7 +189,7 @@
       <aside class="drawer-right" aria-label="Activity">
         <div class="drawer-header">
           <div class="section-header">
-            <span class="section-title">Activity</span>
+            <span class="section-title activity-title">Recent activity</span>
           </div>
 
           <div class="filter-tabs" role="tablist" aria-label="Filter activity">
@@ -284,5 +286,24 @@
     <div><button class="btn-secondary">Cancel</button>
     <button class="btn-primary" id="bluetooth-send" type="button">Choose file…</button></div>
   </form>
+</dialog>
+<dialog id="incoming-file-dialog" class="decision-dialog" aria-labelledby="incoming-title">
+  <p class="decision-tag">File transfer</p>
+  <h2 id="incoming-title">Incoming file</h2>
+  <p class="incoming-name" id="incoming-name"></p>
+  <p class="decision-detail" id="incoming-size"></p>
+  <div class="decision-actions">
+    <button class="btn-secondary" id="incoming-decline" type="button">Decline</button>
+    <button class="btn-primary" id="incoming-accept" type="button">Accept file</button>
+  </div>
+</dialog>
+<dialog id="desktop-close-dialog" class="decision-dialog" aria-labelledby="desktop-close-title">
+  <h2 id="desktop-close-title">Close LANBridge?</h2>
+  <p class="decision-detail">Keep LANBridge in the system tray to continue sharing, or quit to stop sharing.</p>
+  <div class="decision-actions">
+    <button class="btn-ghost" id="desktop-close-cancel" type="button">Cancel</button>
+    <button class="btn-secondary" id="desktop-quit" type="button">Quit</button>
+    <button class="btn-primary" id="desktop-hide" type="button">Minimize to tray</button>
+  </div>
 </dialog>
 <script src="desktop.js" defer></script></body></html>

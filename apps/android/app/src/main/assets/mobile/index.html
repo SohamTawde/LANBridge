@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
   <title>LANBridge</title>
@@ -18,8 +18,22 @@
             <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
           </svg>
         </span>
-        <span class="brand__name">LANBridge</span>
-        <span class="status-bar__sep" aria-hidden="true">/</span>
+        <span class="brand__name">Bridge</span>
+
+
+      </div>
+
+      <div class="status-bar__right"><a class="theme-switch" id="mobile-theme-toggle" href="/mobile/theme" aria-label="Switch to dark theme" title="Switch theme"><span aria-hidden="true">☾</span></a>
+        <div class="conn-pill conn-pill--reconnecting" id="connPill" role="status" aria-live="polite">
+          <span class="conn-pill__dot" aria-hidden="true"></span>
+          <span class="conn-pill__label" id="connLabel">Reconnecting</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-grid"><a id="pairPrompt" class="btn btn--primary" href="/mobile/pair" hidden>Pair a desktop</a>
+      <!-- View 1: Bridge (Clipboard + Quick Drop) -->
+      <div class="view-panel" id="viewBridge" data-view="bridge">
         <button type="button" class="target-badge" id="targetBadge" aria-haspopup="dialog" aria-expanded="false" aria-controls="devicesSheet" title="Manage connected devices">
           <span class="target-badge__icon" id="targetOsIcon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -33,22 +47,9 @@
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
-      </div>
-
-      <div class="status-bar__right">
-        <div class="conn-pill conn-pill--reconnecting" id="connPill" role="status" aria-live="polite">
-          <span class="conn-pill__dot" aria-hidden="true"></span>
-          <span class="conn-pill__label" id="connLabel">Reconnecting</span>
-        </div>
-      </div>
-    </header>
-
-    <main class="main-grid"><a id="pairPrompt" class="btn btn--primary" href="/mobile/pair" hidden>Pair a desktop</a>
-      <!-- View 1: Bridge (Clipboard + Quick Drop) -->
-      <div class="view-panel" id="viewBridge" data-view="bridge">
-        <section class="section" aria-labelledby="clipCardTitle">
+        <section class="section prism-clipboard" aria-labelledby="clipCardTitle">
           <div class="section__head">
-            <h1 class="section__label" id="clipCardTitle">Clipboard</h1>
+            <h1 class="section__label" id="clipCardTitle"><span class="prism-clipboard-icon" aria-hidden="true"></span>Clipboard</h1>
             <span class="section__meta" id="clipMeta">Idle</span>
           </div>
 
@@ -100,24 +101,19 @@
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
               </svg>
-              <span>Copy to Phone</span>
+              <span>Copy</span>
             </button>
             <button type="button" class="btn btn--primary" id="pushToPcBtn">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
               </svg>
-              <span>Push to PC</span>
+              <span>Send to PC</span>
             </button>
           </div>
         </section>
 
-        <section class="section" aria-labelledby="uploadCardTitle">
-          <div class="section__head">
-            <h2 class="section__label" id="uploadCardTitle">Send Files</h2><a class="tool-btn" href="/mobile/bluetooth">Receive via Bluetooth</a>
-            
-          </div>
-
+        <section class="section nearby-actions" aria-label="File sharing">
           <label class="dropzone" id="dropzone" for="fileInput">
             <input type="file" id="fileInput" class="dropzone__input" multiple>
             <span class="dropzone__left">
@@ -126,10 +122,16 @@
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
-              <span class="dropzone__title">Tap to pick files or drop here</span>
+              <span class="dropzone__title">Send files</span>
             </span>
-            <span class="dropzone__cta">Browse</span>
+            <span class="nearby-chevron" aria-hidden="true">›</span>
           </label>
+          <a class="nearby-bluetooth" href="/mobile/nearby-send"><span>Send to a nearby phone</span><span class="nearby-chevron" aria-hidden="true">›</span></a>
+          <a class="nearby-bluetooth" href="/mobile/bluetooth">
+            <span class="nearby-bluetooth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></span>
+            <span>Receive via Bluetooth</span>
+            <span class="nearby-chevron" aria-hidden="true">›</span>
+          </a>
         </section>
       </div>
 
@@ -238,6 +240,15 @@
 
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite" aria-atomic="true"></div>
 
+  <dialog id="wifi-offer" class="wifi-offer" aria-labelledby="wifi-offer-title">
+    <h2 id="wifi-offer-title">File from your desktop</h2>
+    <p id="wifi-offer-name"></p>
+    <p id="wifi-offer-size"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn--secondary" id="wifi-offer-decline">Decline</button>
+      <a class="btn btn--primary" id="wifi-offer-accept" download>Save file</a>
+    </div>
+  </dialog>
   <script src="app.js"></script>
 
 

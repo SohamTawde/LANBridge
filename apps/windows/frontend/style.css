@@ -1355,3 +1355,25 @@ button:disabled {opacity:.45; cursor:default} .dropzone {--wails-drop-target: dr
 .bluetooth-dialog form { display: grid; gap: 12px; }
 .bluetooth-dialog h2, .bluetooth-dialog p { margin: 0; }
 .bluetooth-dialog form > div { display: flex; justify-content: flex-end; gap: 8px; }
+
+.decision-dialog {
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 36px));
+  padding: 24px;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+}
+.decision-dialog::backdrop { background: #15102099; }
+.decision-dialog[open] { animation: decision-in 200ms ease-out both; }
+.decision-dialog h2 { margin: 0 0 10px; font-size: 23px; letter-spacing: -.035em; }
+.decision-tag { color: var(--text-secondary); margin: 0 0 8px; font-size: 12px; font-weight: 700; }
+.decision-detail { color: var(--text-secondary); margin: 0 0 12px; }
+.incoming-name { margin: 12px 0 5px; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.decision-actions { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.decision-dialog[open].decision-leave { animation: decision-away 150ms ease-in both; }
+@keyframes decision-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes decision-away { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .decision-dialog[open], .decision-dialog[open].decision-leave { animation: none; } }
