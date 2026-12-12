@@ -1,9 +1,111 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eeeef4"><title>LANBridge — Local file and clipboard sharing</title><link rel="stylesheet" href="style.css"><script src="scene.js" defer></script></head>
-<body><header><a class="wordmark" href="#top" aria-label="LANBridge home"><i class="mark" aria-hidden="true"></i>LANBridge</a><nav aria-label="Main navigation"><a href="#setup">How it works</a><a class="nav-get" href="#download">Downloads <span aria-hidden="true">↓</span></a></nav></header>
-<main id="top"><section class="hero"><div class="hero-copy"><div class="platform"><i></i> Windows + Android</div><h1>Share across<br>your <em>Wi-Fi.</em></h1><p>Move files and clipboard text between your PC and phone over the network they already share.</p><a class="primary" href="#download">Get LANBridge <span aria-hidden="true">↓</span></a></div>
-<div class="sculpture" role="img" aria-label="Two interlocking metallic links, one violet and one silver, rotate as you scroll"><div class="orbit"></div><div class="shadow"></div><canvas aria-hidden="true"></canvas></div>
-<a class="explore" href="#setup"><span aria-hidden="true">↓</span> Scroll to explore</a></section>
-<section id="setup" class="setup"><div class="wrap"><div class="intro"><h2>One scan.<br><em>Two devices.</em></h2><p>Connect your PC and phone to the same trusted Wi-Fi. A local hotspot works too.</p></div><ol class="steps"><li><div><h3>Open the bridge</h3><p>On Windows, open LANBridge and choose <strong>Pair phone via QR</strong>. Turn on sharing when prompted.</p></div></li><li><div><h3>Scan from Android</h3><p>Tap <strong>Pair a desktop</strong> on your phone and scan the code on your PC.</p></div></li><li><div><h3>Send something</h3><p>Drop a file into Transfers on your PC, or use the Bridge tab on Android to send text and files back.</p></div></li></ol></div></section>
-<section id="download"><div class="download-inner"><h2>Get LANBridge<span>.</span></h2><p>Install the local preview on both devices to start sharing.</p><div class="packages"><article><span class="windows-logo" aria-hidden="true"></span><h3>Windows</h3><p>64-bit desktop app · ZIP</p><a href="downloads/LANBridge-Windows.zip" download>Download for Windows <b aria-hidden="true">↓</b></a><small>Extract the ZIP, then open LANBridge.exe.</small></article><article><span class="android-logo" aria-hidden="true"><i></i></span><h3>Android</h3><p>Android 8 or later · APK</p><a href="downloads/LANBridge-Android.apk" download>Download for Android <b aria-hidden="true">↓</b></a><small>Install the debug-signed APK on your phone.</small></article></div></div></section></main>
-<footer><a class="wordmark" href="#top"><i class="mark" aria-hidden="true"></i>LANBridge</a><a href="#top">Back to top ↑</a></footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffcf6">
+  <title>LANBridge — Share files and text between Windows and Android</title>
+  <meta name="description" content="Move files and clipboard text directly between your Android phone and Windows PC over Wi-Fi. Free, open source and account-free.">
+  <link rel="icon" href="link.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="scene.js" defer></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+  <symbol id="android" viewBox="0 0 24 24">
+    <path d="M1 18a11 11 0 0 1 22 0zm6-5a1 1 0 1 0 2.01 0A1 1 0 0 0 7 13m8 0a1 1 0 1 0 2.01 0A1 1 0 0 0 15 13" fill-rule="evenodd" fill="currentColor"/>
+    <path d="m5 4 3 5m11-5-3 5" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+  </symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<header class="wrap">
+  <a class="brand" href="#top"><img src="link.svg" alt="" width="42" height="42">LANBridge</a>
+  <nav id="nav" aria-label="Main">
+    <a href="#features">Features</a><a href="#setup">How it works</a><a href="#faq">FAQ</a>
+    <a href="https://github.com/SohamTawde/LANBridge">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+  <a class="button small" href="#download"><svg aria-hidden="true"><use href="#down"/></svg>Download</a>
+  <button id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span></button>
+</header>
+<main>
+  <section class="hero wrap">
+    <div class="copy">
+      <h1>Phone to PC.<br>PC to phone.</h1>
+      <p>Send files and share clipboard text between Android and Windows over local Wi-Fi. No account or cloud storage required.</p>
+      <div class="actions">
+        <a class="button primary" href="#windows"><svg aria-hidden="true"><use href="#win"/></svg>Get for Windows</a>
+        <a class="button" href="#android-app"><svg aria-hidden="true"><use href="#android"/></svg>Get for Android</a>
+      </div>
+      <a class="source" href="https://github.com/SohamTawde/LANBridge/blob/main/LICENSE"><span aria-hidden="true">✳</span> Free and open source</a>
+    </div>
+    <div class="art" aria-hidden="true">
+      <img class="devices" src="devices.svg" alt="" width="660" height="560">
+      <img class="parcel" src="folder.svg" alt="" width="220" height="185">
+    </div>
+  </section>
+  <section id="features">
+    <div class="wrap">
+      <div class="feature-intro">
+        <h2>Inside LANBridge</h2>
+        <div class="switch" role="group" aria-label="App preview theme">
+          <button data-theme="light" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Light</button>
+          <button data-theme="dark" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>Dark</button>
+        </div>
+      </div>
+      <div class="screens">
+        <a href="pc-light.png" aria-label="View the full Windows preview"><img data-model="pc" width="1240" height="780" src="pc-light.png" alt="Windows sharing a clipboard note and receiving a video from a phone"></a>
+        <a href="phone-light.png" aria-label="View the full Android preview"><img data-model="phone" width="393" height="820" src="phone-light.png" alt="The Android Bridge tab connected to Studio PC"></a>
+      </div>
+      <div class="highlights">
+        <div><h3>Pick up a thought</h3><p>Copy a link on Windows and open the Bridge tab on Android to grab it. Send a note back with one tap.</p></div>
+        <div><h3>Follow a big transfer</h3><p>See progress, speed and time left on both screens. Android can keep transferring when you switch apps.</p></div>
+        <div><h3>Go without Wi-Fi</h3><p>Send a file over Bluetooth from Windows or another Android phone to a nearby Android device.</p></div>
+      </div>
+    </div>
+  </section>
+  <section id="setup" class="wrap split">
+    <h2>How it works</h2>
+    <ol>
+      <li><h3>Join the same network</h3><p>Install both apps and connect your PC and phone to a trusted Wi-Fi network or hotspot.</p></li>
+      <li><h3>Scan once to pair</h3><p>Click <b>Pair phone via QR</b> on Windows and start sharing. Tap <b>Pair a desktop</b> on Android and scan the code.</p></li>
+      <li><h3>Send your first file</h3><p>Drag a file into the Windows app or tap <b>Send files</b> on Android. Approve it on the receiving device.</p></li>
+    </ol>
+  </section>
+  <section id="download">
+    <div class="wrap">
+      <h2>Get LANBridge</h2>
+      <p>Preview 5 for Windows and Android</p>
+      <div class="packages">
+        <article id="windows">
+          <h3><svg aria-hidden="true"><use href="#win"/></svg> Windows</h3>
+          <p>Extract the 64-bit ZIP and open <b>LANBridge.exe</b> with the manifest file alongside it.</p>
+          <a class="button" href="https://github.com/SohamTawde/LANBridge/releases" data-file="LANBridge-Windows.zip"><svg aria-hidden="true"><use href="#down"/></svg><span>Windows releases</span></a>
+        </article>
+        <article id="android-app">
+          <h3><svg aria-hidden="true"><use href="#android"/></svg> Android</h3>
+          <p>Install the debug-signed APK on Android 8 or later. Preview builds may use different signing keys.</p>
+          <a class="button" href="https://github.com/SohamTawde/LANBridge/releases" data-file="LANBridge-Android.apk"><svg aria-hidden="true"><use href="#down"/></svg><span>Android releases</span></a>
+        </article>
+      </div>
+      <a id="sums" hidden href="downloads/SHA256SUMS" download>Download SHA-256 checksums</a>
+      <p id="source-build">Preview packages are built from the <a href="https://github.com/SohamTawde/LANBridge#build-from-source">source on GitHub</a>.</p>
+    </div>
+  </section>
+  <section id="faq" class="wrap split">
+    <h2>Questions</h2>
+    <div>
+      <details><summary>Do I need internet access?</summary><p>Once the apps are installed, a shared local network is enough. The phone connection uses local HTTP, so stick to networks you trust.</p></details>
+      <details><summary>Which transfers work over Bluetooth?</summary><p>Files up to 100 MiB can go from Windows or Android to a receiving Android phone. Choose <b>Receive via Bluetooth</b> on that phone first. For sending to a PC or sharing clipboard text, use Wi-Fi.</p></details>
+      <details><summary>Can I leave the apps while a file sends?</summary><p>On Windows, choose <b>Minimize to tray</b> when closing the window. On Android, allow notifications to see progress in the background. Keep both devices on the network and avoid force-stopping the apps.</p></details>
+      <details><summary>Where can I find my files?</summary><p>Windows saves received files in the download folder shown in Settings. On Android, choose a location when you accept the file.</p></details>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="#top" class="brand"><img src="link.svg" alt="" width="34" height="34">LANBridge</a>
+  <a href="https://github.com/SohamTawde/LANBridge/issues">Report an issue</a>
+  <a href="#top">Back to top ↑</a>
+</footer>
+</body>
+</html>

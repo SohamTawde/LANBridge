@@ -45,11 +45,52 @@ function activity() {
   $("history-list").replaceChildren(...(cards.length ? cards : [el("div","empty-state",query || filter !== "all" ? "No matching activity." : "Shared items will appear here.")]));
 }
 let sentRows = [];
+const samples = new Map();
+function transferEstimate(item, now) {
+  const last = samples.get(item.ID);
+  if (!last || item.Bytes < last.bytes) {
+    samples.set(item.ID, {time: now, bytes: item.Bytes, speed: 0});
+    return "";
+  }
+  if (now - last.time >= 500) {
+    const speed = (item.Bytes - last.bytes) * 1000 / (now - last.time);
+    last.speed = speed && last.speed ? .7 * last.speed + .3 * speed : speed;
+    last.time = now;
+    last.bytes = item.Bytes;
+  }
+  if (!last.speed || item.Total <= item.Bytes) return "";
+  const speed = last.speed < 1048576 ? Math.max(1, Math.round(last.speed / 1024)) + " KiB/s"
+    : (last.speed / 1048576).toFixed(1) + " MiB/s";
+  const seconds = Math.ceil((item.Total - item.Bytes) / last.speed);
+  const eta = seconds < 60 ? seconds + "s" : seconds < 3600
+    ? Math.floor(seconds / 60) + "m " + seconds % 60 + "s" : Math.floor(seconds / 3600) + "h " + Math.floor(seconds / 60) % 60 + "m";
+  return speed + " · ~" + eta + " left";
+}
 function transfers() {
   const received = (state.Events || []).filter(e => e.Kind === "file received" && Date.parse(e.Time) > clearBefore).map(e => [e.Name, "Received"]);
-  const rows = [...pendingNames.map(n => [n, "Sending…"]), ...sentRows, ...received].map(([name,status]) => {
+  const active = state.Transfers || [];
+  const ids = new Set(active.map(item => item.ID));
+  for (const id of samples.keys()) if (!ids.has(id)) samples.delete(id);
+  const now = performance.now();
+  const activeNames = new Set(active.map(item => item.Name));
+  const activeRows = active.map(item => [
+    item.Name, item.Direction === "to-phone" ? "Sending to phone" : "Receiving from phone",
+    item.Total > 0 ? Math.min(100, Math.floor(100 * item.Bytes / item.Total)) : null,
+    transferEstimate(item, now)
+  ]);
+  const rows = [...activeRows, ...pendingNames.map(n => [n, "Sharing…"]), ...sentRows.filter(([n]) => !activeNames.has(n)), ...received].map(([name,status,percent,estimate]) => {
     const row = document.createElement("tr");
-    row.append(el("td","",name),el("td","",status));
+    const detail = el("td", "", status + (typeof percent === "number" ? " · " + percent + "%" : ""));
+    if (percent !== undefined) {
+      const bar = document.createElement("progress");
+      bar.className = "transfer-progress";
+      bar.max = 100;
+      if (percent !== null) bar.value = percent;
+      bar.setAttribute("aria-label", status + " " + name);
+      detail.append(bar);
+      if (estimate) detail.append(el("span","transfer-estimate",estimate));
+    }
+    row.append(el("td","",name),detail);
     return row;
   });
   $("transfer-tbody").replaceChildren(...rows);
@@ -89,6 +130,7 @@ async function refresh() {
     const next = await api.State();
     const signature = JSON.stringify(next);
     if (signature !== previous) { state = next; previous = signature; paint(); }
+    else if (state.Transfers?.length) transfers();
   } catch { toast("Couldn’t read sharing status."); }
 }
 async function poll() { await refresh(); setTimeout(poll,1200); }

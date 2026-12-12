@@ -31,27 +31,60 @@ public final class MainActivity extends Activity {
   private EditText invitation;
   private String origin, download;
   private ValueCallback<Uri[]> selection;
+  private boolean transferObserverRegistered;
+  private final BroadcastReceiver transferObserver = new BroadcastReceiver() {
+    @Override public void onReceive(Context context, Intent intent) { refreshTransferQueue(); }
+  };
+
+  private void refreshTransferQueue() {
+    if (web == null) return;
+    web.evaluateJavascript("window.renderNativeUploads?.(" + TransferService.uploadSnapshot() + ")", null);
+  }
+
+  @Override
+  protected void onStart() {
+    super.onStart();
+    IntentFilter filter = new IntentFilter(TransferService.CHANGED);
+    if (Build.VERSION.SDK_INT >= 33) registerReceiver(transferObserver, filter, Context.RECEIVER_NOT_EXPORTED);
+    else registerReceiver(transferObserver, filter, getPackageName() + ".TRANSFER_STATUS", null);
+    transferObserverRegistered = true;
+    refreshTransferQueue();
+  }
+
+  @Override
+  protected void onStop() {
+    if (transferObserverRegistered) {
+      unregisterReceiver(transferObserver);
+      transferObserverRegistered = false;
+    }
+    super.onStop();
+  }
 
   @Override
   public void onCreate(Bundle state) {
     setTheme(R.style.AppTheme);
     super.onCreate(state);
+    if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setOnExitAnimationListener(view -> view.remove());
     page = new LinearLayout(this);
     PrismTheme.applyWindow(this);
     page.setOrientation(LinearLayout.VERTICAL);
     page.setBackgroundColor(color(0xfffbf8f4, 0xff14101d));
-    page.setOnApplyWindowInsetsListener((v, insets) -> {
-      v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-          insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-      return insets;
-    });
+    if (Build.VERSION.SDK_INT >= 30) {
+      getWindow().setDecorFitsSystemWindows(false);
+      page.setOnApplyWindowInsetsListener((v, insets) -> {
+        android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        android.graphics.Insets keyboard = insets.getInsets(WindowInsets.Type.ime());
+        v.setPadding(safe.left, safe.top, safe.right, Math.max(safe.bottom, keyboard.bottom));
+        return WindowInsets.CONSUMED;
+      });
+    }
     setContentView(page);
     String shared = Intent.ACTION_SEND.equals(getIntent().getAction())
         ? getIntent().getStringExtra(Intent.EXTRA_TEXT)
         : null;
     String saved = getPreferences(0).getString("desktop", "");
     if (shared == null && base(saved) != null)
-      open(saved);
+      open(base(saved) + "/mobile/index.html");
     else if (shared != null)
       pairing(shared);
     else
@@ -236,6 +269,17 @@ public final class MainActivity extends Activity {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest r) {
         String next = r.getUrl().toString();
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/clear-finished")) {
+          TransferService.clearFinished();
+          refreshTransferQueue();
+          return true;
+        }
+        if (r.isForMainFrame() && r.hasGesture() && !offline && next.equals(allowed + "/mobile/disconnect")) {
+          prismDialog("Disconnect desktop?",
+              "Pair again with a new invitation. Transfers already started can finish in the background.",
+              null, "Cancel", null, "Disconnect", () -> disconnectDesktop(allowed)).show();
+          return true;
+        }
         if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/theme")) {
           PrismTheme.toggle(MainActivity.this);
           applyWebTheme(view, null);
@@ -293,6 +337,7 @@ public final class MainActivity extends Activity {
         if (!ready[0] && address.equals(appPage)) {
           ready[0] = true;
           applyWebTheme(view, null);
+          refreshTransferQueue();
         }
       }
       @Override
@@ -300,6 +345,7 @@ public final class MainActivity extends Activity {
         if (view == web && address.equals(appPage)) {
           ready[0] = true;
           applyWebTheme(view, null);
+          refreshTransferQueue();
         }
       }
       @Override
@@ -368,6 +414,13 @@ public final class MainActivity extends Activity {
       }
     }, 9000);
   }
+  private void disconnectDesktop(String host) {
+    getPreferences(0).edit().remove("desktop").apply();
+    CookieManager.getInstance().setCookie(host, "lb_session=; Path=/; Max-Age=0; HttpOnly",
+        ignored -> CookieManager.getInstance().flush());
+    open(HOME + "/mobile/index.html");
+  }
+
   private void save(String url, String name) {
     if (download != null || origin == null || !origin.equals(base(url))
         || !Uri.parse(url).getPath().matches("/api/files/[a-f0-9]{32}"))
@@ -453,20 +506,26 @@ public final class MainActivity extends Activity {
     android.bluetooth.BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
     if (adapter == null || !adapter.isEnabled()) { toast("Turn on Bluetooth to share nearby."); return; }
     ArrayList<BluetoothDevice> devices = new ArrayList<>(adapter.getBondedDevices());
-    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Send to a nearby phone")
-        .setNegativeButton("Cancel", null);
-    if (Build.VERSION.SDK_INT >= 31) {
-      dialog.setPositiveButton("Find nearby", (view, which) -> {
-        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
-          requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_SCAN}, DISCOVERY_PERMISSION);
-        else scanNearby(adapter);
+    LinearLayout choices = new LinearLayout(this);
+    choices.setOrientation(LinearLayout.VERTICAL);
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(choices);
+    Runnable find = null;
+    if (Build.VERSION.SDK_INT >= 31) find = () -> {
+      if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
+        requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_SCAN}, DISCOVERY_PERMISSION);
+      else scanNearby(adapter);
+    };
+    Dialog dialog = prismDialog("Send to a nearby phone",
+        "Open Receive via Bluetooth on the other phone, then choose it here.",
+        scroll, "Cancel", null, find == null ? null : "Find nearby", find);
+    if (devices.isEmpty()) choices.addView(label("No paired devices", 15));
+    for (BluetoothDevice device : devices) {
+      Button choice = button(nearbyName(device), false, () -> {
+        dialog.dismiss();
+        pickNearbyFile(device);
       });
-    }
-    if (devices.isEmpty()) dialog.setMessage("Make the other phone visible from its LANBridge Bluetooth receive screen.");
-    else {
-      String[] names = new String[devices.size()];
-      for (int i = 0; i < devices.size(); i++) names[i] = nearbyName(devices.get(i));
-      dialog.setItems(names, (view, index) -> pickNearbyFile(devices.get(index)));
+      addRow(choices, choice, 7, 46);
     }
     dialog.show();
   }
@@ -487,14 +546,19 @@ public final class MainActivity extends Activity {
   private void scanNearby(BluetoothAdapter adapter) {
     if (stopNearbyScan != null) stopNearbyScan.run();
     ArrayList<BluetoothDevice> devices = new ArrayList<>();
-    ArrayAdapter<String> names = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+    ArrayAdapter<String> names = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1) {
+      @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+        TextView row = (TextView) super.getView(position, recycled, parent);
+        row.setTextColor(color(0xff211345, 0xfff8f2fc));
+        return row;
+      }
+    };
     TextView hint = label("Searching… Make the receiving phone visible in LANBridge.", 15);
     hint.setPadding(dp(18), dp(14), dp(18), dp(10));
     ListView list = new ListView(this);
     list.addHeaderView(hint, null, false);
     list.setAdapter(names);
-    AlertDialog picker = new AlertDialog.Builder(this).setTitle("Nearby Bluetooth devices")
-        .setView(list).setNegativeButton("Cancel", null).create();
+    Dialog picker = prismDialog("Nearby Bluetooth devices", null, list, "Cancel", null, null, null);
     BroadcastReceiver scan = new BroadcastReceiver() {
       @Override public void onReceive(Context context, Intent intent) {
         if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(intent.getAction())) {
@@ -528,6 +592,49 @@ public final class MainActivity extends Activity {
     if (!adapter.startDiscovery()) hint.setText("Could not start discovery. Check Bluetooth and try again.");
   }
 
+  private Dialog prismDialog(String title, String detail, View body, String dismissLabel,
+                             Runnable onDismiss, String actionLabel, Runnable action) {
+    Dialog dialog = new Dialog(this);
+    dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+    LinearLayout card = new LinearLayout(this);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setPadding(dp(20), dp(20), dp(20), dp(20));
+    card.setBackground(surface(color(0xfffffdfa, 0xff1b1527), 18));
+    TextView heading = label(title, 22);
+    heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+    addRow(card, heading, 0, -2);
+    if (detail != null) addRow(card, label(detail, 15), 10, -2);
+    if (body != null) addRow(card, body, 12, 160);
+    LinearLayout actions = new LinearLayout(this);
+    actions.setGravity(Gravity.END);
+    actions.addView(button(dismissLabel, false, () -> {
+      dialog.dismiss();
+      if (onDismiss != null) onDismiss.run();
+    }), new LinearLayout.LayoutParams(-2, dp(48)));
+    if (actionLabel != null) {
+      LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(48));
+      params.leftMargin = dp(8);
+      actions.addView(button(actionLabel, true, () -> {
+        dialog.dismiss();
+        action.run();
+      }), params);
+    }
+    addRow(card, actions, 16, -2);
+    dialog.setContentView(card);
+    dialog.setOnCancelListener(ignored -> { if (onDismiss != null) onDismiss.run(); });
+    dialog.setOnShowListener(ignored -> {
+      Window window = dialog.getWindow();
+      if (window != null) {
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.setLayout(Math.min(dp(440), getResources().getDisplayMetrics().widthPixels - dp(32)), -2);
+      }
+      card.setAlpha(0);
+      card.setTranslationY(dp(10));
+      card.animate().alpha(1).translationY(0).setDuration(180).start();
+    });
+    return dialog;
+  }
+
   private void startFiles(Intent request, ArrayList<Uri> files) {
     ClipData access = ClipData.newRawUri("Transfer files", files.get(0));
     for (int i = 1; i < files.size(); i++) access.addItem(new ClipData.Item(files.get(i)));
@@ -542,14 +649,12 @@ public final class MainActivity extends Activity {
         && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         && !getPreferences(0).getBoolean("askedTransferNotifications", false)) {
       pendingTransfer = request;
-      new AlertDialog.Builder(this).setTitle("Keep the transfer running?")
-          .setMessage("LANBridge runs this transfer in the background so you can lock your phone or leave the app. Allow notifications to see its status.")
-          .setPositiveButton("Continue", (dialog, which) -> {
+      prismDialog("Keep the transfer running?",
+          "LANBridge can keep sending while you lock your phone or leave the app. Allow notifications to see transfer progress.",
+          null, "Cancel transfer", () -> pendingTransfer = null, "Continue", () -> {
             getPreferences(0).edit().putBoolean("askedTransferNotifications", true).apply();
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
-          })
-          .setNegativeButton("Cancel transfer", (dialog, which) -> pendingTransfer = null)
-          .setOnCancelListener(dialog -> pendingTransfer = null).show();
+          }).show();
       return;
     }
     launchTransfer(request);
@@ -558,6 +663,8 @@ public final class MainActivity extends Activity {
   private void launchTransfer(Intent request) {
     try {
       startForegroundService(request);
+      if (web != null && (TransferService.UPLOAD.equals(request.getAction()) || TransferService.DOWNLOAD.equals(request.getAction())))
+        web.evaluateJavascript("window.showNativeQueue?.()", null);
       toast("Transfer started");
     } catch (RuntimeException e) { toast("Could not start transfer. Reopen LANBridge and try again."); }
   }

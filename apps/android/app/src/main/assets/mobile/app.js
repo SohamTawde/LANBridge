@@ -166,11 +166,13 @@
     });
   }
 
+  let nativeActive = 0;
   function updateQueueIndicators() {
-    const activeCount = state.uploads.size;
-    const totalRows = el.uploadQueue.children.length;
+    const activeCount = state.uploads.size + nativeActive;
+    const totalRows = el.uploadQueue.children.length + document.getElementById("native-upload-queue").children.length;
     el.queueCount.textContent = `${activeCount} active`;
     el.queueEmptyPanel.hidden = totalRows > 0;
+    document.getElementById('clearFinished').hidden = totalRows <= activeCount;
     if (activeCount > 0) {
       el.navQueueBadge.textContent = String(activeCount);
       el.navQueueBadge.hidden = false;
@@ -367,6 +369,8 @@
 
   function setConnectionStatus(status) {
     state.status = status;
+    el.fileInput.disabled = status !== 'connected';
+    el.pushToPcBtn.disabled = status !== 'connected';
     el.connPill.className = `conn-pill conn-pill--${status}`;
     if (status === 'connected') {
       el.connLabel.textContent = 'Connected';
@@ -599,7 +603,7 @@
   }
 
   function updateWifiOffers(history) {
-    const files = history.filter(item => item.kind === 'file');
+    const files = history.filter(item => item.kind === 'file' && item.direction === 'received');
     const current = new Set(files.map(file => file.id));
     if (knownFiles) {
       wifiOffers.push(...files.filter(file => !knownFiles.has(file.id)).reverse());
@@ -673,6 +677,7 @@
       renderTargetDevice();
       state.history = (msg.Items || []).map(i => ({
         id:i.ID, kind:i.Kind, file_name:i.Kind === "file" ? i.Name : undefined, text:i.Name, size_bytes:i.Size,
+        direction:i.Direction === 'to-desktop' ? 'sent' : i.Direction === 'to-phone' ? 'received' : undefined,
         timestamp_ms:Date.parse(i.Time), image_url:i.Kind === 'image' ? fileUrl(i.ID) : undefined
       }));
       renderHistory();
@@ -714,6 +719,40 @@
       connectWebSocket();
     }, delay);
   }
+
+  document.getElementById('clearFinished').onclick = event => {
+    el.uploadQueue.querySelectorAll('.upload-item--done, .upload-item--error').forEach(row => row.remove());
+    if (document.getElementById('native-upload-queue').children.length === nativeActive) event.preventDefault();
+    updateQueueIndicators();
+  };
+
+  window.renderNativeUploads = rows => {
+    const queue = document.getElementById("native-upload-queue");
+    nativeActive = rows.filter(row => row.active).length;
+    queue.replaceChildren(...rows.slice().reverse().map(row => {
+      const item = document.createElement("li");
+      item.className = "upload-item";
+      const name = document.createElement("strong");
+      name.className = "upload-item__name";
+      name.textContent = row.name;
+      const detail = document.createElement("p");
+      detail.className = "upload-item__meta";
+      detail.textContent = row.detail + (row.active && row.percent >= 0 ? " · " + row.percent + "%" : "");
+      item.append(name, detail);
+      if (row.active) {
+        const progress = document.createElement("progress");
+        progress.max = 100;
+        if (row.percent >= 0) progress.value = row.percent;
+        progress.setAttribute("aria-label", row.detail + " " + row.name);
+        item.append(progress);
+      }
+      return item;
+    }));
+    updateQueueIndicators();
+  };
+  window.showNativeQueue = () => switchView("queue");
+
+  document.getElementById("disconnect-desktop").hidden = offline;
 
   function pushClipboardToPc() {
     const text = el.clipTextarea.value;

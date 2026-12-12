@@ -1303,3 +1303,41 @@ html[data-theme="dark"] .nearby-actions .dropzone.is-dragover { background: var(
 @keyframes offer-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 @keyframes offer-out { to { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .wifi-offer[open], .wifi-offer[open].wifi-offer-leave { animation: none; } }
+
+#native-upload-queue:empty { display: none; }
+#native-upload-queue .upload-item__name { overflow-wrap: anywhere; }
+#native-upload-queue .upload-item__meta { margin: 5px 0; }
+#viewQueue .section__head { align-items: center; gap: 6px; flex-wrap: wrap; }
+#clearFinished { width: auto; min-height: 40px; padding: 8px 12px; font-size: 13px; }
+#clearFinished[hidden] { display: none; }
+#native-upload-queue progress { width: 100%; height: 8px; accent-color: var(--cta-bg); }
+@media (max-width: 375px) {
+  .status-bar { padding-inline: 12px; gap: 4px; }
+  .brand__name { font-size: 19px; }
+  .status-bar__right { gap: 2px; }
+  .main-grid { padding-inline: 12px; }
+  .prism-clipboard { padding: 10px; }
+  .prism-clipboard .btn-row .btn { min-width: 0; }
+}
+@media (min-width: 600px) and (orientation: landscape) {
+  .main-grid { max-width: 980px; padding-inline: clamp(20px, 5vw, 56px); }
+  #viewBridge { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+  #targetBadge { grid-column: 1 / -1; }
+}
+@media (min-height: 820px) and (orientation: portrait) {
+  #viewBridge { gap: clamp(14px, 2vh, 25px); }
+  .prism-clipboard .clip-textarea { min-height: clamp(105px, 15vh, 165px); }
+}
+
+/* Insets are applied by the Android host, leaving the WebView flush with its content. */
+.status-bar { min-height: 50px; padding-block: 4px; }
+.main-grid { padding-top: 3px; gap: 12px; }
+#viewBridge { gap: 12px; }
+.app-shell a, .sheet a, .wifi-offer a { text-decoration: none; }
+.device-actions { display: grid; gap: 10px; margin-top: 14px; grid-template-columns: minmax(0,1fr) auto; }
+.device-actions .btn { text-align: center; padding-inline: 13px; }
+.device-actions a:only-child { grid-column: 1 / -1; }
+@media (max-width: 350px) { .device-actions { grid-template-columns: 1fr; } }
+@media (min-height: 820px) and (orientation: portrait) {
+  .prism-clipboard .clip-textarea { min-height: clamp(96px, 12vh, 136px); }
+}

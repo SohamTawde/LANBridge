@@ -60,9 +60,11 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 			Clipboard, Paused, Phone bool
 			Desktops                 int
 			Events                   []history.Event
+			Transfers                []web.Progress
 		}{
 			Name: b.Config.DeviceName, Downloads: b.Config.DownloadDir, Clipboard: b.Watcher != nil,
 			Paused: b.Watcher != nil && b.Watcher.Paused(), Phone: b.mobile.Online(), Desktops: len(b.connected()), Events: b.History.Recent(),
+			Transfers: b.mobile.Transfers(),
 		}
 		data, e := json.Marshal(state)
 		return string(data), e

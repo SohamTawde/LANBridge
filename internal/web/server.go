@@ -47,6 +47,7 @@ type Settings struct {
 }
 type Entry struct {
 	ID, Kind, Name string
+	Direction      string `json:",omitempty"`
 	Size           int64
 	Time           time.Time
 	data           []byte
@@ -54,9 +55,15 @@ type Entry struct {
 	info           os.FileInfo
 }
 type Progress struct {
-	Name         string
-	Bytes, Total int64
+	ID, Name, Direction string
+	Bytes, Total        int64
 }
+
+const (
+	toPhone   = "to-phone"
+	toDesktop = "to-desktop"
+)
+
 type Server struct {
 	cfg      Settings
 	key      [32]byte
@@ -108,6 +115,9 @@ func (s *Server) Clipboard(i clipboard.Item) {
 	s.add(Entry{Kind: kind, Name: name, Size: int64(len(i.Data)), data: append([]byte(nil), i.Data...)})
 }
 func (s *Server) File(path string) error {
+	return s.file(path, toPhone)
+}
+func (s *Server) file(path, direction string) error {
 	st, e := os.Stat(path)
 	if e != nil {
 		return e
@@ -115,8 +125,36 @@ func (s *Server) File(path string) error {
 	if !st.Mode().IsRegular() {
 		return errors.New("expected regular file")
 	}
-	s.add(Entry{Kind: "file", Name: filepath.Base(path), path: path, info: st, Size: st.Size()})
+	s.add(Entry{Kind: "file", Name: filepath.Base(path), Direction: direction, path: path, info: st, Size: st.Size()})
 	return nil
+}
+
+func (s *Server) Transfers() []Progress {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.transfersLocked()
+}
+
+func (s *Server) transfersLocked() []Progress {
+	progress := make([]Progress, 0, len(s.progress))
+	for _, p := range s.progress {
+		progress = append(progress, p)
+	}
+	return progress
+}
+
+func (s *Server) reportProgress(p Progress) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.progress[p.ID] = p
+	s.notify()
+}
+
+func (s *Server) finishProgress(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.progress, id)
+	s.notify()
 }
 func (s *Server) sign(v string) string {
 	m := hmac.New(sha256.New, s.key[:])
@@ -235,15 +273,11 @@ func (s *Server) socket(w http.ResponseWriter, r *http.Request) {
 	for {
 		s.mu.Lock()
 		change := s.changed
-		progress := make([]Progress, 0, len(s.progress))
-		for _, p := range s.progress {
-			progress = append(progress, p)
-		}
 		b, _ := json.Marshal(struct {
 			Device, Latest string
 			Items          []Entry
 			Transfers      []Progress
-		}{s.cfg.Name, s.latest, s.recent, progress})
+		}{s.cfg.Name, s.latest, s.recent, s.transfersLocked()})
 		s.mu.Unlock()
 		tx, stop := context.WithTimeout(ctx, 5*time.Second)
 		e = c.Write(tx, websocket.MessageText, b)
@@ -293,8 +327,50 @@ func (s *Server) download(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": entry.Name}))
 		w.Header().Set("Content-Type", "application/octet-stream")
-		http.ServeContent(w, r, entry.Name, st.ModTime(), f)
+		if r.Method != http.MethodGet || entry.Direction != toPhone {
+			http.ServeContent(w, r, entry.Name, st.ModTime(), f)
+			return
+		}
+		writer := &progressWriter{ResponseWriter: w, server: s,
+			progress: Progress{ID: randomID(), Name: entry.Name, Direction: toPhone, Total: entry.Size}}
+		defer func() {
+			if writer.active {
+				s.finishProgress(writer.progress.ID)
+			}
+		}()
+		http.ServeContent(writer, r, entry.Name, st.ModTime(), f)
 	}
+}
+
+type progressWriter struct {
+	http.ResponseWriter
+	server   *Server
+	progress Progress
+	last     time.Time
+	active   bool
+}
+
+func (w *progressWriter) WriteHeader(status int) {
+	w.active = status == http.StatusOK || status == http.StatusPartialContent
+	if length, err := strconv.ParseInt(w.Header().Get("Content-Length"), 10, 64); err == nil {
+		w.progress.Total = length
+	}
+	w.ResponseWriter.WriteHeader(status)
+	if w.active {
+		w.server.reportProgress(w.progress)
+	}
+}
+
+func (w *progressWriter) Write(p []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(p)
+	if w.active {
+		w.progress.Bytes += int64(n)
+		if time.Since(w.last) > 150*time.Millisecond {
+			w.server.reportProgress(w.progress)
+			w.last = time.Now()
+		}
+	}
+	return n, err
 }
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	size, e := strconv.ParseInt(r.Header.Get("X-File-Size"), 10, 64)
@@ -330,7 +406,9 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer os.Remove(f.Name())
 	defer f.Close()
-	defer func() { s.mu.Lock(); delete(s.progress, id); s.notify(); s.mu.Unlock() }()
+	progress := Progress{ID: id, Name: name, Direction: toDesktop, Total: size}
+	s.reportProgress(progress)
+	defer s.finishProgress(id)
 	var n int64
 	var last time.Time
 	buf := make([]byte, 64<<10)
@@ -348,10 +426,8 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if time.Since(last) > 150*time.Millisecond {
-				s.mu.Lock()
-				s.progress[id] = Progress{name, n, size}
-				s.notify()
-				s.mu.Unlock()
+				progress.Bytes = n
+				s.reportProgress(progress)
 				last = time.Now()
 			}
 		}
@@ -379,7 +455,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Cannot publish file", 500)
 		return
 	}
-	if e = s.File(path); e != nil {
+	if e = s.file(path, toDesktop); e != nil {
 		http.Error(w, "Cannot index file", 500)
 		return
 	}

@@ -139,8 +139,9 @@
       <div class="view-panel" id="viewQueue" data-view="queue" hidden>
         <section class="section" aria-labelledby="queueCardTitle">
           <div class="section__head">
-            <h2 class="section__label" id="queueCardTitle">Transfer Queue</h2>
+            <h2 class="section__label" id="queueCardTitle">Transfers</h2>
             <span class="section__meta" id="queueCount">0 active</span>
+            <a id="clearFinished" class="btn btn--secondary" href="/mobile/clear-finished" hidden>Clear finished</a>
           </div>
 
           <div class="panel" id="queueEmptyPanel">
@@ -149,7 +150,7 @@
             </div>
           </div>
 
-          <ul class="upload-queue" id="uploadQueue" aria-live="polite" aria-label="Active file uploads"></ul>
+          <ul class="upload-queue" id="native-upload-queue" aria-label="Background transfers"></ul><ul class="upload-queue" id="uploadQueue" aria-live="polite" aria-label="Active file uploads"></ul>
         </section>
       </div>
 
@@ -234,7 +235,11 @@
         </button>
       </div>
 
-      <ul class="device-list" id="deviceList"></ul><a class="btn btn--secondary" href="/mobile/pair">Pair another desktop</a>
+            <ul class="device-list" id="deviceList"></ul>
+      <div class="device-actions">
+        <a class="btn btn--primary" href="/mobile/pair">Pair another desktop</a>
+        <a class="btn btn--secondary" id="disconnect-desktop" href="/mobile/disconnect" hidden>Disconnect</a>
+      </div>
     </div>
   </div>
 

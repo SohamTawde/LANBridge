@@ -15,6 +15,7 @@ import (
 	"github.com/soham/lanbridge/internal/config"
 	"github.com/soham/lanbridge/internal/history"
 	"github.com/soham/lanbridge/internal/ipc"
+	"github.com/soham/lanbridge/internal/web"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -37,6 +38,7 @@ type Dashboard struct {
 	Online, Owned, Clipboard, Paused, Phone bool
 	Desktops                                int
 	Events                                  []history.Event
+	Transfers                               []web.Progress
 	Paired, Nearby                          []string
 }
 

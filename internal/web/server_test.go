@@ -79,8 +79,21 @@ func TestPairedUpload(t *testing.T) {
 		t.Fatal(string(b), e)
 	}
 	s.mu.Lock()
-	id := s.recent[0].ID
+	uploaded := s.recent[0]
 	s.mu.Unlock()
-	get("/api/files/"+id, 200)
+	if uploaded.Direction != toDesktop {
+		t.Fatalf("phone upload direction = %q, want %q", uploaded.Direction, toDesktop)
+	}
+	get("/api/files/"+uploaded.ID, 200)
+	if e := s.File(filepath.Join(dir, "hello.txt")); e != nil {
+		t.Fatal(e)
+	}
+	s.mu.Lock()
+	shared := s.recent[0]
+	s.mu.Unlock()
+	if shared.Direction != toPhone {
+		t.Fatalf("desktop share direction = %q, want %q", shared.Direction, toPhone)
+	}
+	get("/api/files/"+shared.ID, 200)
 	get("/api/files/missing", 404)
 }

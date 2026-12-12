@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 560" fill="none" stroke="#201737" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.45" fill="#201737" stroke="none"/></pattern>
+  <path id="star" d="M0-28Q4-4 23 0Q4 3 0 28Q-4 4-23 0Q-4-3 0-28Z"/>
+ </defs>
+ <ellipse cx="348" cy="492" rx="251" ry="28" fill="url(#dots)" stroke="none" transform="rotate(-3 348 492)"/>
+ <path d="M91 290Q3 142 151 110M264 99Q317 73 345 131" stroke-dasharray="8 12" stroke-width="3.5"/>
+ <path d="m324 126 23 11 3-24" stroke-width="5"/>
+ <!-- Monitor casing, stand and screen -->
+ <g transform="rotate(5 408 280)">
+  <path d="M355 358h118l12 83 39 11q9 3 9 11v5q0 8-13 8H317q-13 0-13-9v-9l44-20Z" fill="#8b69ef"/>
+  <path d="M355 358h94l10 74 42 11q11 4 11 12H304q0-7 11-11l30-11Z" fill="#cebfff"/>
+  <path d="m353 371 99 3 5 34-108-4Z" fill="#201737"/>
+  <path d="m315 444 39-9h103" stroke="#fff" stroke-width="5"/>
+  <path d="M242 118h329q34 0 34 35v204q0 35-34 35H234q-32 0-32-35V152Z" fill="#7851e5"/>
+  <path d="M560 156h44v201q0 34-33 34h-34Z" fill="url(#dots)" stroke="none"/>
+  <rect x="176" y="118" width="398" height="274" rx="32" fill="#b6a1ff"/>
+  <path d="M185 308V151q0-24 25-24h310" stroke="#e5dcff" stroke-width="7"/>
+  <rect x="201" y="143" width="348" height="205" rx="20" fill="#201737"/>
+  <rect x="211" y="153" width="338" height="195" rx="17" fill="#f9f6ff"/>
+  <path d="m231 223 45-49m-39 71 61-68m-44 69 16-18" stroke="#e2dafa" stroke-width="8"/>
+  <path d="M502 191h25m-12-12v24" stroke="#c4afff" stroke-width="6"/>
+  <g fill="#201737" stroke="none">
+   <rect x="339" y="215" width="19" height="42" rx="10"/>
+   <rect x="430" y="215" width="19" height="42" rx="10"/>
+   <ellipse cx="318" cy="268" rx="18" ry="9" fill="#ff9985"/>
+   <ellipse cx="469" cy="268" rx="18" ry="9" fill="#ff9985"/>
+  </g>
+  <path d="M374 267q19 29 40 0" stroke-width="7"/>
+  <circle cx="532" cy="370" r="8" fill="#93f5be" stroke-width="3"/>
+  <path d="M213 371h28m13 0h5m14 0h5" stroke-width="5"/>
+  <path d="M586 180v38m7-38v38" stroke-width="3"/>
+ </g>
+ <!-- Phone -->
+ <g transform="rotate(-13 167 370)">
+  <rect x="75" y="219" width="169" height="287" rx="32" fill="#41b695"/>
+  <rect x="75" y="259" width="37" height="203" fill="url(#dots)" stroke="none"/>
+  <rect x="90" y="219" width="164" height="287" rx="30" fill="#96f1cd"/>
+  <path d="M97 306v-55q0-25 25-25h95" stroke="#dffff1" stroke-width="5"/>
+  <rect x="105" y="234" width="134" height="254" rx="19" fill="#ecfff7"/>
+  <path d="M149 235h49v3q0 9-9 9h-31q-9 0-9-9Z" fill="#201737"/>
+  <path d="M154 475h38m-112-168v27m0 12v17" stroke-width="5"/>
+  <path d="m121 302 36-40m-33 58 29-32" stroke="#c2f4df" stroke-width="7"/>
+  <path d="M146 347v15m55-15v15" stroke-width="13"/>
+  <path d="M162 374q11 18 24 0" stroke-width="5.5"/>
+  <path d="M125 373h12m73 0h12" stroke="#ff9985" stroke-width="9"/>
+ </g>
+ <path d="M304 443c-9 34-36 49-63 51m18-16-22 16 25 14" stroke-width="4" stroke-dasharray="7 9"/>
+ <path d="m259 478-22 16 25 14" stroke-width="4"/>
+ <use href="#star" transform="translate(566 65) rotate(8)" fill="#ffda61"/>
+ <use href="#star" transform="translate(609 102) scale(.52)" fill="#201737"/>
+ <use href="#star" transform="translate(38 354) scale(.68)" fill="#ff947e"/>
+ <use href="#star" transform="translate(587 462) scale(.85)" fill="#96f1cd"/>
+ <path d="m29 228 19 5m-5-32 14 12m5-33 8 19" stroke-width="5"/>
+ <path d="m607 363 21 2m-25 11 17 11" stroke-width="5"/>
+</svg>

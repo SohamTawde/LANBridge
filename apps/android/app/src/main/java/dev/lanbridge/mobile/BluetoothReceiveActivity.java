@@ -2,7 +2,7 @@ package dev.lanbridge.mobile;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.os.PowerManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -296,8 +296,9 @@ public final class BluetoothReceiveActivity extends Activity {
       actions.addView(decline);
       actions.addView(accept);
       row(card, actions, 16, -2);
-      AlertDialog offer = new AlertDialog.Builder(this).create();
-      offer.setView(card, 0, 0, 0, 0);
+      Dialog offer = new Dialog(this);
+      offer.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+      offer.setContentView(card);
       offer.setOnCancelListener(dialog -> result.complete(null));
       decline.setOnClickListener(v -> closeOffer(offer, card, actions, () -> result.complete(null)));
       accept.setOnClickListener(v -> closeOffer(offer, card, actions, () -> {
@@ -312,8 +313,10 @@ public final class BluetoothReceiveActivity extends Activity {
         }
       }));
       offer.show();
-      if (offer.getWindow() != null)
+      if (offer.getWindow() != null) {
         offer.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        offer.getWindow().setLayout(Math.min(dp(420), getResources().getDisplayMetrics().widthPixels - dp(32)), -2);
+      }
       card.setAlpha(0);
       card.setTranslationY(dp(12));
       card.animate().alpha(1).translationY(0).setDuration(220).start();
@@ -327,7 +330,7 @@ public final class BluetoothReceiveActivity extends Activity {
     return result;
   }
 
-  private void closeOffer(AlertDialog offer, View card, LinearLayout actions, Runnable completion) {
+  private void closeOffer(Dialog offer, View card, LinearLayout actions, Runnable completion) {
     for (int i = 0; i < actions.getChildCount(); i++) actions.getChildAt(i).setEnabled(false);
     card.animate().alpha(0).translationY(dp(8)).setDuration(150).withEndAction(() -> {
       offer.dismiss();

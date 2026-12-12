@@ -1377,3 +1377,13 @@ button:disabled {opacity:.45; cursor:default} .dropzone {--wails-drop-target: dr
 @keyframes decision-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
 @keyframes decision-away { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .decision-dialog[open], .decision-dialog[open].decision-leave { animation: none; } }
+
+.transfer-progress {
+  display: block;
+  width: min(100%, 160px);
+  height: 8px;
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+.transfer-table td:first-child { overflow-wrap: anywhere; max-width: 220px; }
+.transfer-estimate { display: block; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
