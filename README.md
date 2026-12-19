@@ -60,4 +60,4 @@ Version tags run the Go tests, build and check both packages, and create a draft
 
 ## Project
 
-[Requirements](docs/design/requirements.md.docx) · [Architecture](docs/design/architecture.md.docx) · [Design](docs/design/design.md.docx) · [Roadmap](docs/design/tasks.md.docx) · [MIT license](LICENSE)
+[Requirements](docs/design/requirements.md.docx) · [Architecture](docs/design/architecture.md.docx) · [Design](docs/design/design.md.docx) · [Roadmap](docs/design/tasks.md.docx) · [All rights reserved](LICENSE)
