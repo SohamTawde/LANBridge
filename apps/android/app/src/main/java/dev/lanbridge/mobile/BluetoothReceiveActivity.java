@@ -269,6 +269,8 @@ public final class BluetoothReceiveActivity extends Activity {
           showState("Complete", "File saved", name, 100, "Receive another file");
         }
       }
+    } catch (SecurityException denied) {
+      showState("Permission needed", "Transfer interrupted", "Check nearby devices and file access.", -1, "Try again");
     } catch (Exception e) {
       showState("Interrupted", "Transfer ended", "Check that both devices are paired and nearby.", -1, "Try again");
     } finally {

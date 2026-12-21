@@ -47,8 +47,8 @@ public final class MainActivity extends Activity {
   protected void onStart() {
     super.onStart();
     IntentFilter filter = new IntentFilter(TransferService.CHANGED);
-    if (Build.VERSION.SDK_INT >= 33) registerReceiver(transferObserver, filter, Context.RECEIVER_NOT_EXPORTED);
-    else registerReceiver(transferObserver, filter, getPackageName() + ".TRANSFER_STATUS", null);
+    androidx.core.content.ContextCompat.registerReceiver(this, transferObserver, filter,
+        getPackageName() + ".TRANSFER_STATUS", null, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
     transferObserverRegistered = true;
     refreshTransferQueue();
   }
@@ -562,7 +562,9 @@ public final class MainActivity extends Activity {
   }
 
   private String nearbyName(BluetoothDevice device) {
-    String name = device.getName();
+    String name;
+    try { name = device.getName(); }
+    catch (SecurityException denied) { return "Bluetooth device"; }
     return name != null && !name.trim().isEmpty() ? name : "Bluetooth " + device.getAddress().substring(12);
   }
 
@@ -611,7 +613,8 @@ public final class MainActivity extends Activity {
     stopNearbyScan = () -> {
       stopNearbyScan = null;
       unregisterReceiver(scan);
-      adapter.cancelDiscovery();
+      try { adapter.cancelDiscovery(); }
+      catch (SecurityException denied) { /* Scan access was revoked while the picker was open. */ }
     };
     picker.setOnDismissListener(dialog -> { if (stopNearbyScan != null) stopNearbyScan.run(); });
     list.setOnItemClickListener((parent, view, position, id) -> {
@@ -620,7 +623,11 @@ public final class MainActivity extends Activity {
       pickNearbyFile(device);
     });
     picker.show();
-    if (!adapter.startDiscovery()) hint.setText("Could not start discovery. Check Bluetooth and try again.");
+    try {
+      if (!adapter.startDiscovery()) hint.setText("Could not start discovery. Check Bluetooth and try again.");
+    } catch (SecurityException denied) {
+      hint.setText("Allow nearby devices access and try again.");
+    }
   }
 
   private Dialog prismDialog(String title, String detail, View body, String dismissLabel,
