@@ -71,6 +71,8 @@ func TestLargeLoopbackTransfer(t *testing.T) {
 	src, dst := ready(ar), ready(br)
 	defer func() { cancel(); <-done; <-done }()
 	runtime.GC()
+	var before runtime.MemStats
+	runtime.ReadMemStats(&before)
 	var peak atomic.Uint64
 	stop := make(chan struct{})
 	sampled := make(chan struct{})
@@ -92,6 +94,14 @@ func TestLargeLoopbackTransfer(t *testing.T) {
 		}
 	}()
 	defer func() {
+		var after runtime.MemStats
+		runtime.ReadMemStats(&after)
+		allocated := after.TotalAlloc - before.TotalAlloc
+		t.Logf("allocated %.1f MiB during transfer", float64(allocated)/(1<<20))
+		// Catch a full-file copy even when frequent GC hides it from the sampler.
+		if allocated >= size/2 {
+			t.Errorf("allocated at least half the file size during streaming")
+		}
 		close(stop)
 		<-sampled
 		t.Logf("sampled peak Go heap %.1f MiB", float64(peak.Load())/(1<<20))

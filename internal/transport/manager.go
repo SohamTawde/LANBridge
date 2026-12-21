@@ -44,8 +44,7 @@ func (s *Session) Send(ctx context.Context, f protocol.Frame) error {
 	if f.Type == protocol.MsgPing || f.Type == protocol.MsgPairReq || f.Type == protocol.MsgPairAck {
 		return errors.New("reserved transport message")
 	}
-	f.Payload = append([]byte(nil), f.Payload...)
-	return s.enqueue(ctx, f)
+	return s.enqueue(ctx, f.Clone())
 }
 func (s *Session) enqueue(ctx context.Context, f protocol.Frame) error {
 	q := s.high
@@ -55,10 +54,13 @@ func (s *Session) enqueue(ctx context.Context, f protocol.Frame) error {
 	req := request{f, make(chan error, 1)}
 	select {
 	case <-ctx.Done():
+		f.Release()
 		return ctx.Err()
 	case <-s.done:
+		f.Release()
 		return net.ErrClosed
 	case q <- req:
+		// Only the writer may release this payload, even if Send is canceled.
 	}
 	select {
 	case err := <-req.result:
@@ -84,9 +86,11 @@ func (s *Session) write(ctx context.Context, c net.Conn) error {
 			}
 		}
 		if err := c.SetWriteDeadline(time.Now().Add(heartbeat)); err != nil {
+			req.frame.Release()
 			return err
 		}
 		err := protocol.WriteFrame(c, req.frame)
+		req.frame.Release()
 		req.result <- err
 		if err != nil {
 			return err

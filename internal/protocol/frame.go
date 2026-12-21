@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
+	"sync"
 )
 
 const (
@@ -39,6 +40,51 @@ type Frame struct {
 	Flags    byte
 	StreamID uint32
 	Payload  []byte
+	release  func()
+}
+
+const FileChunkSize = 256 << 10
+
+// Cache only full chunks (offset + CRC + data). Leave room for the incoming
+// queue and active reads/writes without retaining more than about 6 MiB.
+var freeChunks = make(chan []byte, 24)
+
+func (f *Frame) allocate(size int) {
+	f.release = nil
+	if f.Type != MsgFileChunk || size != FileChunkSize+12 {
+		f.Payload = make([]byte, size)
+		return
+	}
+	var buf []byte
+	select {
+	case buf = <-freeChunks:
+	default:
+		buf = make([]byte, size)
+	}
+	f.Payload = buf
+	f.release = sync.OnceFunc(func() {
+		select {
+		case freeChunks <- buf:
+		default:
+		}
+	})
+}
+
+// Clone makes an independent frame for a writer that can outlive its caller.
+func (f Frame) Clone() Frame {
+	src := f.Payload
+	f.allocate(len(src))
+	copy(f.Payload, src)
+	return f
+}
+
+// Release ends ownership of a chunk. All copies must stop using its payload.
+func (f *Frame) Release() {
+	if f.release != nil {
+		f.release()
+		f.release = nil
+		f.Payload = nil
+	}
 }
 
 func (f Frame) Validate() error { return f.validate(uint64(len(f.Payload))) }
@@ -72,8 +118,9 @@ func ReadFrame(r io.Reader) (Frame, error) {
 	if err := f.validate(uint64(size)); err != nil {
 		return Frame{}, err
 	}
-	f.Payload = make([]byte, size)
+	f.allocate(int(size))
 	if _, err := io.ReadFull(r, f.Payload); err != nil {
+		f.Release()
 		return Frame{}, err
 	}
 	return f, nil
