@@ -1,0 +1,29 @@
+name: Security regression checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '15 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Extract the tested revision
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Invoke-WebRequest "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/tarball/$env:GITHUB_SHA" -Headers @{Authorization="Bearer $env:GH_TOKEN"} -OutFile "$env:RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$env:RUNNER_TEMP/source.tar.gz" --strip-components=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go test -tags production ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -tags production ./...

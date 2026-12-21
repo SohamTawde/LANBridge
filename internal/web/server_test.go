@@ -21,10 +21,10 @@ func TestPairedUpload(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	server := httptest.NewServer(s.Handler())
+	server := httptest.NewTLSServer(s.Handler())
 	defer server.Close()
 	jar, _ := cookiejar.New(nil)
-	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{Transport: server.Client().Transport, Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	get := func(path string, want int) {
 		t.Helper()
 		r, e := client.Get(server.URL + path)
@@ -96,4 +96,20 @@ func TestPairedUpload(t *testing.T) {
 	}
 	get("/api/files/"+shared.ID, 200)
 	get("/api/files/missing", 404)
+	req, err := http.NewRequest("POST", server.URL+"/api/disconnect", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", server.URL)
+	saved := jar.Cookies(req.URL)
+	res, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 204 {
+		t.Fatal(res.Status)
+	}
+	jar.SetCookies(req.URL, saved)
+	get("/", 401)
 }

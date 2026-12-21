@@ -189,7 +189,10 @@ public final class TransferService extends Service {
   }
 
   private HttpURLConnection connect(Intent request) throws IOException {
-    HttpURLConnection socket = (HttpURLConnection) new URL(request.getStringExtra("url")).openConnection();
+    URL endpoint = new URL(request.getStringExtra("url"));
+    if (!"https".equals(endpoint.getProtocol())) throw new IOException("HTTPS required");
+    javax.net.ssl.HttpsURLConnection socket = (javax.net.ssl.HttpsURLConnection) endpoint.openConnection();
+    socket.setSSLSocketFactory(new DesktopLink.Pin(request.getStringExtra("pin")).factory());
     socket.setInstanceFollowRedirects(false);
     socket.setConnectTimeout(10000);
     socket.setReadTimeout(90000);

@@ -643,14 +643,19 @@
       state.reconnectTimer = null;
     }
 
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${location.host}/ws`;
-
     setConnectionStatus('reconnecting');
 
     let ws;
     try {
-      ws = new WebSocket(wsUrl);
+      ws = new EventTarget();
+      ws.readyState = WebSocket.CONNECTING;
+      ws.send = text => DesktopSocket.send(text);
+      window.desktopEvent = (type, data) => {
+        if (type === 'open') ws.readyState = WebSocket.OPEN;
+        if (type === 'close') ws.readyState = WebSocket.CLOSED;
+        ws.dispatchEvent(new MessageEvent(type, {data}));
+      };
+      DesktopSocket.connect();
     } catch (_) {
       scheduleReconnect();
       return;
@@ -690,11 +695,11 @@
         else loadLatest();
       }
     });
-    ws.addEventListener('close', async () => {
+    ws.addEventListener('close', async (event) => {
       if (state.ws === ws) {
         state.ws = null;
         try {
-          if ((await fetch("/", {method:"HEAD"})).status === 401) {
+          if (event.data === "pair" || (await fetch("/", {method:"HEAD"})).status === 401) {
             setConnectionStatus("disconnected");
             document.getElementById("pairPrompt").hidden = false;
             return;

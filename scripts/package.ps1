@@ -1,4 +1,4 @@
-# Build from a clean checkout with Go 1.23+ on PATH.
+# Build from a clean checkout with Go 1.27.5+ on PATH.
 [CmdletBinding()]
 param([string]$Go = 'go')
 $ErrorActionPreference = 'Stop'

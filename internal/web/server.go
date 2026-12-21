@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"embed"
 	"encoding/base64"
 	"encoding/hex"
@@ -64,19 +65,29 @@ const (
 	toDesktop = "to-desktop"
 )
 
+type session struct {
+	expires time.Time
+	done    chan struct{}
+}
+
 type Server struct {
-	cfg      Settings
-	key      [32]byte
-	mu       sync.Mutex
-	recent   []Entry
-	latest   string
-	progress map[string]Progress
-	changed  chan struct{}
-	online   int
+	sessions    map[string]session
+	certificate tls.Certificate
+	cfg         Settings
+	key         [32]byte
+	mu          sync.Mutex
+	recent      []Entry
+	latest      string
+	progress    map[string]Progress
+	changed     chan struct{}
+	online      int
 }
 
 func New(cfg Settings) (*Server, error) {
-	s := &Server{cfg: cfg, changed: make(chan struct{}), progress: map[string]Progress{}}
+	s := &Server{cfg: cfg, sessions: make(map[string]session), changed: make(chan struct{}), progress: map[string]Progress{}}
+	if err := s.initTLS(); err != nil {
+		return nil, err
+	}
 	_, e := rand.Read(s.key[:])
 	return s, e
 }
@@ -175,7 +186,12 @@ func (s *Server) expiry(r *http.Request) time.Time {
 	if e != nil {
 		return time.Time{}
 	}
-	return time.Unix(n, 0)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if entry, ok := s.sessions[v]; ok && entry.expires.Unix() == n {
+		return entry.expires
+	}
+	return time.Time{}
 }
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -194,6 +210,10 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "LAN access required", 403)
 			return
 		}
+		if r.TLS == nil {
+			http.Error(w, "HTTPS required", 403)
+			return
+		}
 		if r.URL.Path == "/pair" && r.Method == "GET" {
 			if !s.cfg.Tokens.Consume(r.URL.Query().Get("t")) {
 				http.Error(w, "Invitation expired or already used. Run lanbridge qr on your desktop.", 403)
@@ -201,7 +221,15 @@ func (s *Server) Handler() http.Handler {
 			}
 			exp := time.Now().Add(12 * time.Hour)
 			val := fmt.Sprintf("%d-%s", exp.Unix(), randomID())
-			http.SetCookie(w, &http.Cookie{Name: "lb_session", Value: val + "." + s.sign(val), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil, Expires: exp})
+			s.mu.Lock()
+			for k, entry := range s.sessions {
+				if !entry.expires.After(time.Now()) {
+					delete(s.sessions, k)
+				}
+			}
+			s.sessions[val] = session{expires: exp, done: make(chan struct{})}
+			s.mu.Unlock()
+			http.SetCookie(w, &http.Cookie{Name: "lb_session", Value: val + "." + s.sign(val), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: true, Expires: exp})
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
@@ -210,14 +238,23 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		if r.Method == "POST" || r.URL.Path == "/ws" {
-			scheme := "http"
-			if r.TLS != nil {
-				scheme = "https"
-			}
-			if r.Header.Get("Origin") != scheme+"://"+r.Host {
+			if r.Header.Get("Origin") != "https://"+r.Host {
 				http.Error(w, "Companion origin required", 403)
 				return
 			}
+		}
+		if r.Method == "POST" && r.URL.Path == "/api/disconnect" {
+			cookie, _ := r.Cookie("lb_session")
+			id, _, _ := strings.Cut(cookie.Value, ".")
+			s.mu.Lock()
+			if entry, ok := s.sessions[id]; ok {
+				close(entry.done)
+				delete(s.sessions, id)
+			}
+			s.mu.Unlock()
+			http.SetCookie(w, &http.Cookie{Name: "lb_session", Path: "/", Secure: true, HttpOnly: true, MaxAge: -1})
+			w.WriteHeader(http.StatusNoContent)
+			return
 		}
 		mux.ServeHTTP(w, r)
 	})
@@ -226,7 +263,7 @@ func (s *Server) Serve(ctx context.Context, l net.Listener) error {
 	srv := http.Server{Handler: s.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute, BaseContext: func(net.Listener) context.Context { return ctx }}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })
 	defer stop()
-	e := srv.Serve(l)
+	e := srv.Serve(tls.NewListener(l, &tls.Config{Certificates: []tls.Certificate{s.certificate}, MinVersion: tls.VersionTLS12}))
 	if errors.Is(e, http.ErrServerClosed) {
 		return ctx.Err()
 	}
@@ -238,7 +275,22 @@ func (s *Server) socket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer c.CloseNow()
-	ctx, cancel := context.WithDeadline(r.Context(), s.expiry(r))
+	cookie, _ := r.Cookie("lb_session")
+	id, _, _ := strings.Cut(cookie.Value, ".")
+	s.mu.Lock()
+	entry, ok := s.sessions[id]
+	s.mu.Unlock()
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithDeadline(r.Context(), entry.expires)
+	go func() {
+		select {
+		case <-entry.done:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
 	defer cancel()
 	c.SetReadLimit(6*(1<<20) + 128)
 	s.mu.Lock()

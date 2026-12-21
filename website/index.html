@@ -92,10 +92,18 @@
       <p id="source-build">Preview packages are built from the <a href="https://github.com/SohamTawde/LANBridge#build-from-source">source on GitHub</a>.</p>
     </div>
   </section>
+  <section id="privacy" class="wrap split">
+    <h2>Privacy</h2>
+    <div>
+      <details><summary>What gets shared?</summary><p>Sharing uses your local network or Bluetooth. Paired devices can receive selected files and synchronized clipboard content. Pause clipboard sync before copying passwords. Files remain in the chosen destination until you delete them. Check recent activity and device notifications for sensitive names.</p></details>
+      <details><summary>How does pairing work?</summary><p>With both apps updated, Android verifies the desktop HTTPS certificate against the QR code. Only scan a code you can verify on your own desktop. A fresh code is needed after the sharing service restarts. Bluetooth uses separate device pairing.</p></details>
+      <details><summary>What permissions are used?</summary><p>Camera access scans QR codes. Nearby device permissions support Bluetooth. Background transfers use notifications. Disconnect to clear the saved phone session. Transfers already started can still finish. The website host may log requests.</p></details>
+    </div>
+  </section>
   <section id="faq" class="wrap split">
     <h2>Questions</h2>
     <div>
-      <details><summary>Do I need internet access?</summary><p>Once the apps are installed, a shared local network is enough. The phone connection uses local HTTP, so stick to networks you trust.</p></details>
+      <details><summary>Do I need internet access?</summary><p>Once the apps are installed, a shared local network is enough. Use a trusted network. The security update requires both apps to be updated and a fresh QR code.</p></details>
       <details><summary>Which transfers work over Bluetooth?</summary><p>Files up to 100 MiB can go from Windows or Android to a receiving Android phone. Choose <b>Receive via Bluetooth</b> on that phone first. For sending to a PC or sharing clipboard text, use Wi-Fi.</p></details>
       <details><summary>Can I leave the apps while a file sends?</summary><p>On Windows, choose <b>Minimize to tray</b> when closing the window. On Android, allow notifications to see progress in the background. Keep both devices on the network and avoid force-stopping the apps.</p></details>
       <details><summary>Where can I find my files?</summary><p>Windows saves received files in the download folder shown in Settings. On Android, choose a location when you accept the file.</p></details>
@@ -105,6 +113,7 @@
 <footer class="wrap">
   <a href="#top" class="brand"><img src="link.svg" alt="" width="34" height="34">LANBridge</a>
   <a href="https://github.com/SohamTawde/LANBridge/issues">Report an issue</a>
+  <a href="#privacy">Privacy</a>
   <a href="#top">Back to top ↑</a>
 </footer>
 </body>
