@@ -51,12 +51,18 @@ Direct Bluetooth currently supports **files up to 100 MiB from Windows or Androi
 
 | App | Requirements | Build |
 | --- | --- | --- |
-| Windows x64 | Go and Microsoft Edge WebView2 | Run `./apps/windows/build.ps1` from PowerShell. The ZIP appears in `dist/`. |
+| Windows x64 | Go 1.27.5 or newer and Microsoft Edge WebView2 | Run `./apps/windows/build.ps1` from PowerShell. The ZIP appears in `dist/`. |
 | Android 8+ | JDK 21 and Android SDK 36 | Run `gradlew.bat :app:assembleDebug` from `apps/android`. The debug APK appears in the app's Gradle build output. |
 
 To prepare the local [website](website/), copy the Android debug build to `dist/LANBridge-Android.apk` alongside `dist/LANBridge-Windows.zip`, then run `./scripts/prepare-downloads.ps1`. The script checks both archives and copies them and their SHA-256 checksums into the ignored `website/downloads/` directory. Open `website/index.html` to preview the site with those packages. The app screenshots use sample data.
 
 Version tags run the Go tests, build and check both packages, and create a draft GitHub Release with SHA-256 checksums.
+
+## Secure pairing
+
+Update both apps together. Scan the QR directly from the trusted Windows desktop. The invitation includes a one-time token and the SHA-256 fingerprint of the temporary HTTPS certificate. Keep the whole link private. Android verifies the certificate for pairing, live updates and file transfers. Pair again after restarting sharing or changing network addresses. Legacy HTTP invitations are unsupported.
+
+Use the Android app for QR verification. Ordinary browsers do not verify the QR fingerprint automatically. Never bypass browser certificate warnings. Bluetooth is a separate transport. See [Privacy](website/index.html#privacy).
 
 ## Project
 

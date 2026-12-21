@@ -89,7 +89,7 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		if e != nil {
 			return "", e
 		}
-		link := fmt.Sprintf("http://%s:%d/pair?t=%s", ip, b.Config.WebPort, t)
+		link := fmt.Sprintf("https://%s:%d/pair?t=%s#%s", ip, b.Config.WebPort, t, b.mobile.Fingerprint())
 		if r.Command == "qr" {
 			return link, nil
 		}

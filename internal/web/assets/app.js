@@ -55,7 +55,7 @@ function devices(name) {
   const select = el("switch");
   select.replaceChildren();
   for (const [origin, label] of Object.entries(known)) {
-    if (!/^https?:\/\//.test(origin)) continue;
+    if (!/^https:\/\//.test(origin)) continue;
     const opt = element("option", label);
     opt.value = origin;
     opt.selected = origin === location.origin;
@@ -85,7 +85,7 @@ el("open-invite").onclick = () => {
         (a === 169 && b === 254));
     if (
       !local ||
-      target.protocol !== "http:" ||
+      target.protocol !== "https:" ||
       target.username ||
       target.password ||
       target.pathname !== "/pair" ||
@@ -184,7 +184,7 @@ function render(state) {
 }
 function connect() {
   ws = new WebSocket(
-    (location.protocol === "https:" ? "wss://" : "ws://") +
+    "wss://" +
       location.host +
       "/ws",
   );

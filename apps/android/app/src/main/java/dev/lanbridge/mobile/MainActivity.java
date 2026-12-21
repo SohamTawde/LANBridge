@@ -26,6 +26,8 @@ public final class MainActivity extends Activity {
   private Runnable stopNearbyScan;
   private static final String HOME = "https://mobile.lanbridge.invalid";
   private WebView web;
+  private DesktopLink link;
+  private int generation;
   private LinearLayout page;
   private TextView message;
   private EditText invitation;
@@ -154,6 +156,8 @@ public final class MainActivity extends Activity {
     return b;
   }
   private void releaseWeb() {
+    generation++;
+    if (link != null) { link.dispose(); link = null; }
     if (selection != null) {
       selection.onReceiveValue(null);
       selection = null;
@@ -215,7 +219,7 @@ public final class MainActivity extends Activity {
       return null;
     try {
       URI u = new URI(value);
-      if (!"http".equals(u.getScheme()) || u.getUserInfo() != null || u.getHost() == null
+      if (!"https".equals(u.getScheme()) || u.getUserInfo() != null || u.getHost() == null
           || u.getPort() < 1 || u.getPort() > 65535)
         return null;
       String[] parts = u.getHost().split("\\.", -1);
@@ -232,7 +236,7 @@ public final class MainActivity extends Activity {
       if (!(ip[0] == 10 || ip[0] == 192 && ip[1] == 168
               || ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31 || ip[0] == 169 && ip[1] == 254))
         return null;
-      return "http://" + u.getHost() + ":" + u.getPort();
+      return "https://" + u.getHost() + ":" + u.getPort();
     } catch (Exception ignored) {
       return null;
     }
@@ -241,11 +245,30 @@ public final class MainActivity extends Activity {
     String url = input.trim();
     String host = base(url);
     if (host == null
-        || !url.matches(java.util.regex.Pattern.quote(host) + "/pair\\?t=[0-9a-f]{64}")) {
+        || !url.matches(java.util.regex.Pattern.quote(host) + "/pair\\?t=[0-9a-f]{64}#[0-9a-f]{64}")) {
       message.setText("Use the complete invitation from the Windows app or lanbridge qr.");
       return;
     }
-    open(url);
+    String pin = URI.create(url).getFragment();
+    int attempt = ++generation;
+    message.setText("Verifying desktop…");
+    new Thread(() -> {
+      try {
+        String session = DesktopLink.pair(url.substring(0, url.indexOf('#')), pin);
+        runOnUiThread(() -> {
+          if (generation != attempt || isDestroyed()) return;
+          if (link != null) link.revoke();
+          getPreferences(0).edit().putString("desktop", host).putString("pin", pin)
+              .putString("session", session).apply();
+          open(host + "/mobile/index.html");
+        });
+      } catch (IOException e) {
+        runOnUiThread(() -> {
+          if (generation == attempt && !isDestroyed())
+            message.setText("Could not verify desktop. Scan a fresh QR code.");
+        });
+      }
+    }).start();
   }
   private void open(String url) {
     releaseWeb();
@@ -263,7 +286,15 @@ public final class MainActivity extends Activity {
     settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
-    CookieManager.getInstance().setAcceptCookie(true);
+    if (!offline) {
+      try {
+        link = new DesktopLink(web, allowed, getPreferences(0).getString("session", ""),
+            getPreferences(0).getString("pin", ""));
+        web.addJavascriptInterface(link, "DesktopSocket");
+      } catch (IOException e) { pairing(""); return; }
+    }
+    final DesktopLink channel = link;
+    settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
     web.setWebViewClient(new WebViewClient() {
       @Override
@@ -309,7 +340,7 @@ public final class MainActivity extends Activity {
           save(next, "LANBridge item");
           return true;
         }
-        return false;
+        return true;
       }
       @Override
       public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
@@ -322,18 +353,17 @@ public final class MainActivity extends Activity {
             } catch (IOException ignored) { break; }
           }
         }
-        return !offline && allowed.equals(base(address)) ? null
-            : new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+        if (channel != null && !r.isForMainFrame() && allowed.equals(base(address))) {
+          String path = r.getUrl().getPath();
+          if (("HEAD".equals(r.getMethod()) && "/".equals(path)) ||
+              ("GET".equals(r.getMethod()) && path.matches("/api/files/[a-f0-9]{32}")))
+            return channel.resource(path);
+        }
+        return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
       }
       @Override
       public void onPageFinished(WebView view, String address) {
         if (view != web) return;
-        if ((allowed + "/").equals(address)) {
-          getPreferences(0).edit().putString("desktop", allowed + "/").apply();
-          CookieManager.getInstance().flush();
-          view.loadUrl(appPage);
-          return;
-        }
         if (!ready[0] && address.equals(appPage)) {
           ready[0] = true;
           applyWebTheme(view, null);
@@ -370,7 +400,7 @@ public final class MainActivity extends Activity {
         if (r.isForMainFrame() && (res.getStatusCode() == 401 || res.getStatusCode() == 403))
           view.post(() -> {
             if (web == view) {
-              getPreferences(0).edit().remove("desktop").apply();
+              getPreferences(0).edit().remove("desktop").remove("session").remove("pin").apply();
               pairing("");
               message.setText("Pair again with a fresh desktop invitation.");
             }
@@ -415,9 +445,8 @@ public final class MainActivity extends Activity {
     }, 9000);
   }
   private void disconnectDesktop(String host) {
-    getPreferences(0).edit().remove("desktop").apply();
-    CookieManager.getInstance().setCookie(host, "lb_session=; Path=/; Max-Age=0; HttpOnly",
-        ignored -> CookieManager.getInstance().flush());
+    if (link != null) link.revoke();
+    getPreferences(0).edit().remove("desktop").remove("session").remove("pin").apply();
     open(HOME + "/mobile/index.html");
   }
 
@@ -466,7 +495,8 @@ public final class MainActivity extends Activity {
         String url = host + "/api/upload";
         Intent request = new Intent(this, TransferService.class).setAction(TransferService.UPLOAD)
             .putExtra("url", url).putExtra("origin", host)
-            .putExtra("cookie", CookieManager.getInstance().getCookie(url));
+            .putExtra("cookie", getPreferences(0).getString("session", ""))
+            .putExtra("pin", getPreferences(0).getString("pin", ""));
         startFiles(request, uris);
       }
     }
@@ -481,7 +511,8 @@ public final class MainActivity extends Activity {
       Intent request = new Intent(this, TransferService.class).setAction(TransferService.DOWNLOAD)
           .setData(dest).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
           .putExtra("url", url).putExtra("destination", dest)
-          .putExtra("cookie", CookieManager.getInstance().getCookie(url));
+          .putExtra("cookie", getPreferences(0).getString("session", ""))
+            .putExtra("pin", getPreferences(0).getString("pin", ""));
       startTransfer(request);
     }
     if (req == NEARBY_PICK) {
