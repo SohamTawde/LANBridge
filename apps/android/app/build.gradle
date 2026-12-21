@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' version '9.5.3' }
 android {
     namespace 'dev.lanbridge.mobile'
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId 'dev.lanbridge.mobile'
         minSdk 26

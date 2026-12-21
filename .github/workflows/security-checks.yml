@@ -27,3 +27,8 @@ jobs:
           cache: false
       - run: go test -tags production ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -tags production ./...
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: ./apps/android/gradlew.bat -p apps/android :app:testDebugUnitTest :app:assembleDebug
