@@ -20,7 +20,7 @@ import (
 	"unicode"
 )
 
-const ChunkSize = 256 << 10
+const ChunkSize = protocol.FileChunkSize
 
 var buffers = sync.Pool{New: func() any { b := make([]byte, ChunkSize+12); return &b }}
 
@@ -186,13 +186,16 @@ func ReceiveFile(ctx context.Context, s Stream, dir string, limit int64, approve
 		}
 		b := f.Payload
 		if f.Type != protocol.MsgFileChunk || len(b) <= 12 || len(b) > ChunkSize+12 || int64(len(b)-12) > o.Size-offset || binary.BigEndian.Uint64(b) != uint64(offset) || binary.BigEndian.Uint32(b[8:]) != crc32.ChecksumIEEE(b[12:]) {
+			f.Release()
 			return "", errors.New("invalid file chunk")
 		}
 		if _, e = part.Write(b[12:]); e != nil {
+			f.Release()
 			return "", e
 		}
 		h.Write(b[12:])
 		offset += int64(len(b) - 12)
+		f.Release()
 	}
 	if hex.EncodeToString(h.Sum(nil)) != o.Hash {
 		s.message(ctx, protocol.MsgFileComplete, complete{o.ID, false})
