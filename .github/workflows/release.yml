@@ -20,10 +20,10 @@ jobs:
           Invoke-WebRequest "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/tarball/$ref" -Headers @{Authorization="Bearer $env:GH_TOKEN"} -OutFile $archive
           tar -xzf $archive --strip-components=1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -35,7 +35,7 @@ jobs:
         run: |
           Copy-Item apps/android/app/build/outputs/apk/debug/app-debug.apk dist/LANBridge-Android.apk
           ./scripts/prepare-downloads.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: checked-packages
           path: |
