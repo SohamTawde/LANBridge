@@ -24,7 +24,12 @@ func validator() bson.M {
 			"data": bson.M{"bsonType": bson.A{"binData", "null"}},
 			"sessions": bson.M{"bsonType": "array", "maxItems": 6, "items": bson.M{
 				"bsonType": "object", "additionalProperties": false, "required": bson.A{"digest", "expires"},
-				"properties": bson.M{"id": bson.M{"bsonType": "string"}, "label": bson.M{"bsonType": "string"}, "created": bson.M{"bsonType": "date"}, "seen": bson.M{"bsonType": "date"}, "trusted": bson.M{"bsonType": "bool"}, "digest": bson.M{"bsonType": "binData"}, "expires": bson.M{"bsonType": "date"}},
+				"properties": bson.M{
+					"remotekey": bson.M{"bsonType": "binData"},
+					"inbox": bson.M{"bsonType": "object", "additionalProperties": false,
+						"required":   bson.A{"id", "from", "nonce", "ciphertext", "until"},
+						"properties": bson.M{"id": bson.M{"bsonType": "string"}, "from": bson.M{"bsonType": "string"}, "nonce": bson.M{"bsonType": "binData"}, "ciphertext": bson.M{"bsonType": "binData"}, "until": bson.M{"bsonType": "date"}}},
+					"id": bson.M{"bsonType": "string"}, "label": bson.M{"bsonType": "string"}, "created": bson.M{"bsonType": "date"}, "seen": bson.M{"bsonType": "date"}, "trusted": bson.M{"bsonType": "bool"}, "digest": bson.M{"bsonType": "binData"}, "expires": bson.M{"bsonType": "date"}},
 			}},
 		},
 	}

@@ -6,6 +6,7 @@
  const label=native?'Android':desktop?'Windows':/Android/i.test(navigator.userAgent)?'Mobile browser':'Browser';
  let me=null,revision=0,busy=false,avatar='ink',lastDevices='',timer,initial=false;
  const say=t=>{el('cloud-status').textContent=t;};
+ const remote=createRemoteBridge({request,run,devices,shell,native});
  const sync=ink ? createSync(request,run,()=>me,confirm):null;
  function showSyncIntro(visible){
    el('sync-intro').hidden=!visible;
@@ -128,6 +129,7 @@
    await request('google-unlink','POST',{password});clear();tab(false);say('Google disconnected. Sign in with your password.');
  });
  function clear(){
+   remote.reset();
    dismissReview();seenSignins.clear();
    hideCode();offered='';enter.hidden=reveal.hidden=true;expired=false;
    sync?.pause(); clearInterval(timer); me=null;googleControls();lastDevices='';initial=false;
@@ -170,6 +172,7 @@
    }
    if(status===401 && route==='session')return null;
    if(status===401 && !['erase','password','confirm-pair'].includes(route))clear();
+   if(status===403 && route.startsWith('remote-'))throw Error('This device is unavailable. Refresh and choose a confirmed device.');
    if(status===403 && !['verify-device','confirm-pair','refresh-code'].includes(route) && me)clear();
    if(status===204)return null;
    if(status===200)return JSON.parse(body);
@@ -223,7 +226,7 @@
  let offered='',expiry,watch;
  function hideCode(){
    clearTimeout(expiry);clearInterval(watch);
-   digits.replaceChildren();
+   digits.replaceChildren();digits.setAttribute('aria-label','Sign-in code');
    if(codeBox.open)codeBox.close();
  }
  codeBox.onclose=()=>{if(!codeBox.open)hideCode()};
@@ -232,6 +235,8 @@
    const remaining=Date.parse(current.created)+600000-Date.now();
    if(!(remaining>0))return;
    offered=current.id;
+   // Android WebView collapses the visual digit tiles to the group's accessible name.
+   digits.setAttribute('aria-label','Sign-in code '+Array.from(current.code).join(' '));
    digits.replaceChildren(...Array.from(current.code,digit=>{
      const tile=document.createElement('span');tile.textContent=digit;return tile;
    }));
@@ -335,6 +340,8 @@
    if(current.trusted&&offered===current.id){
      hideCode();reveal.hidden=true;offered='';say('This device is confirmed.');
    }
+   if(shell.open&&me.role==='member'&&current.trusted)await remote.update(current,rows);
+   else remote.reset();
    const pending=rows.filter(d=>current.trusted&&!d.current&&freshSignIn(d));
    if(review.open&&(reviewing==='pair'?current.trusted:!pending.some(d=>d.id===reviewing)))dismissReview();
    const next=pending.reverse().find(d=>d.active&&!seenSignins.has(d.id));
@@ -377,10 +384,10 @@
      if(!initial||me.syncVersion)showSyncIntro(!me.syncVersion);
    }
    if(me.role==='admin')say('Registered accounts: '+(await request('stats')).accounts);
-   else if(!ink&&!initial)await read();
+   else if(!ink&&!initial){await read();say('')}
    initial=true;await devices();
    clearInterval(timer);timer=setInterval(()=>{
-     if(!document.hidden&&!codeBox.open&&!review.open)run(devices,true);
+     if(shell.open&&!document.hidden&&!codeBox.open&&!review.open)run(devices,true);
    },8000);
  }
  function tab(create){
@@ -431,6 +438,7 @@
    el(cloudProduct.load).onclick=()=>run(read);
  }
  shell.onclose=()=>{
+   remote.reset();clearInterval(timer);
    dismissReview();hideCode();
    cancelGoogle?.();
    for(const id of ['repeat-key','erase-key','change-key','remote-key','remote-confirm','sync-key'])if(el(id))el(id).value='';
@@ -441,11 +449,7 @@
  clear();
  trigger.onclick=()=>{show();run(load)};
  if(native)trigger.click();
- // Restore the header on a returning visit without loading private data
- // or starting the device poll until the account panel is opened.
- else request('session').then(user=>{
-   if(user&&!shell.open&&!busy&&!me)setTrigger(user.profile?.name||user.username);
- }).catch(()=>{}); // Offline sharing remains available.
+ // Local sharing has no dependency on an available account service.
  window.openAccount=trigger.onclick;
  window.addEventListener('pagehide',clear);
 })();

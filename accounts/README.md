@@ -2,7 +2,17 @@
 
 Start with the [local setup and Google sign-in checklist](LOCAL.md).
 
-Local previews include a themed profile, session management, new sign-in alerts, cross-device confirmation and optional nicknames. Device confirmation does not pair devices for sharing. Files, clipboard, keys and transfer history stay independent.
+Local previews include a themed profile, session management, new sign-in alerts, cross-device confirmation and optional nicknames. Device confirmation does not pair devices for sharing. Files, local clipboard history and LAN pairing keys stay independent.
+
+## Remote clipboard
+
+Only a confirmed member session can register a P-256 public key or send an encrypted clip to another confirmed member session on the same account. The key is fixed for that session. The private key is stored as a non-exportable Web Crypto key in the client's IndexedDB. Losing the local key requires signing out and back in. The relay authenticates the key directory. This preview does not independently verify keys against a malicious service.
+
+- `PUT /api/remote-key` registers the current session's public key. `GET /api/devices` returns eligible peers and the caller's own inbox.
+- `POST /api/remote-clip` accepts a destination, recipient key, 12-byte nonce and ciphertext. The client uses ECDH, HKDF-SHA-256 and AES-256-GCM, binding the two session IDs in their sending order. Payloads are limited to 16 KiB of UTF-8 before encryption.
+- Each recipient has one slot. A new clip replaces its contents. `DELETE /api/remote-clip` requires the matching clip ID, preventing a late dismissal from deleting a newer message. Access ends after ten minutes or loss of either session's eligibility. Cleanup removes expired envelopes on startup and every minute. Backups may retain encrypted data longer.
+- The server sees account and session metadata, public keys, timing and message lengths. Do not log request bodies. Active clients poll while the Remote Bridge panel is open. A successful send confirms relay storage, not delivery or copying.
+- The existing MongoDB validator needs the optional session fields `remotekey` and `inbox`. Use the migration below before launching an upgraded hosted instance. Never put a TTL index on an embedded expiry.
 
 For hosted environments, use a dedicated HTTPS hostname with no third-party scripts or unrelated apps. Cookies are scoped to a host across ports. For an existing Phase 1 database, back it up and use **go run . migrate-db** with a provisioning identity before updating the server. For new databases follow the steps below.
 

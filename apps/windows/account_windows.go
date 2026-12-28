@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/cookiejar"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,11 @@ type AccountResult struct {
 	Body   string `json:"body"`
 }
 
-const accountOrigin = "https://localhost:8443"
+const localAccountOrigin = "https://localhost:8443"
+
+// Set once at build time for a deployed service. Never accept a URL from a peer.
+var accountOrigin = localAccountOrigin
+
 const accountApp = "LANBRIDGE"
 
 var accountHTTP struct {
@@ -28,7 +33,8 @@ var accountHTTP struct {
 
 func accountRoute(method, route string) bool {
 	switch method + " " + route {
-	case "GET google-config", "POST google-start", "POST google-finish", "POST google-enroll", "POST google-unlink", "GET session", "GET devices", "GET data", "GET stats", "PUT data", "DELETE data", "PUT profile",
+	case "PUT remote-key", "POST remote-clip", "DELETE remote-clip",
+		"GET google-config", "POST google-start", "POST google-finish", "POST google-enroll", "POST google-unlink", "GET session", "GET devices", "GET data", "GET stats", "PUT data", "DELETE data", "PUT profile",
 		"POST register", "POST login", "POST logout", "POST revoke", "POST password", "POST erase",
 		"POST refresh-code", "POST confirm-pair", "POST presence", "POST verify-device", "POST remove-device":
 		return true
@@ -47,13 +53,18 @@ func (d *Desktop) Account(route, method, owner, data string) AccountResult {
 	accountHTTP.Lock()
 	defer accountHTTP.Unlock()
 	if accountHTTP.client == nil {
-		dir := os.Getenv("LOCALAPPDATA")
-		if !filepath.IsAbs(dir) {
-			return AccountResult{}
-		}
-		pem, err := os.ReadFile(filepath.Join(dir, accountApp+"-Local", "issuer.crt"))
-		roots := x509.NewCertPool()
-		if err != nil || !roots.AppendCertsFromPEM(pem) {
+		var roots *x509.CertPool
+		if accountOrigin == localAccountOrigin {
+			dir := os.Getenv("LOCALAPPDATA")
+			if !filepath.IsAbs(dir) {
+				return AccountResult{}
+			}
+			pem, err := os.ReadFile(filepath.Join(dir, accountApp+"-Local", "issuer.crt"))
+			roots = x509.NewCertPool()
+			if err != nil || !roots.AppendCertsFromPEM(pem) {
+				return AccountResult{}
+			}
+		} else if u, err := url.Parse(accountOrigin); err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || accountOrigin != "https://"+u.Host {
 			return AccountResult{}
 		}
 		jar, err := cookiejar.New(nil)

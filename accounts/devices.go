@@ -65,6 +65,13 @@ func (s *service) manage(w http.ResponseWriter, r *http.Request, filter bson.M, 
 		return 403
 	case "GET /api/devices":
 		var list []map[string]any
+		canReceive := false
+		for _, v := range a.Sessions {
+			if bytes.Equal(v.Digest, d) && v.Trusted && a.Role == "member" && v.Expires.After(now) {
+				canReceive = true
+				break
+			}
+		}
 		for _, device := range a.Sessions {
 			if !device.Expires.After(now) {
 				continue
@@ -94,6 +101,9 @@ func (s *service) manage(w http.ResponseWriter, r *http.Request, filter bson.M, 
 			out := map[string]any{"label": device.Label, "id": device.ID, "current": current, "trusted": device.Trusted, "created": device.Created, "expires": device.Expires, "active": device.Seen.After(now.Add(-90 * time.Second))}
 			if current && !device.Trusted && now.Before(device.Created.Add(10*time.Minute)) {
 				out["code"] = codeFor(d)
+			}
+			if canReceive {
+				addRemoteFields(out, a, device, current, now)
 			}
 			list = append(list, out)
 		}

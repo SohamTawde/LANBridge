@@ -18,7 +18,7 @@ func accountHTML(open bool) string {
 	if open {
 		registration = "open"
 	}
-	name, extra := "LANBridge", ""
+	name, extra := "LANBridge", `<script defer src="/remote.js"></script>`
 	if database == "scribbly" {
 		name = "Scribbly"
 		extra = `<script defer src="/sync.js"></script>`

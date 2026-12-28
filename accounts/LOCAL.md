@@ -31,7 +31,7 @@ Use a dedicated browser profile for local previews. Cookies on localhost can rea
 
 ## 3. Use the account
 
-Select **Sign in** at the top of the website or Windows app. On Android choose **Sign in & manage devices**. Choose **Continue with Google** and confirm a username on your first visit. For a password account, choose **Create account**. Pick a username, a unique password of 15 or more characters and a device label. Save the password in your password manager. There is no reset service yet. Accounts are separate for each product.
+Select **Remote Bridge** on the website, Windows app or Android Bridge screen. Local transfers and clipboard sync work without an account. Choose **Continue with Google** and confirm a username on your first visit. For a password account, choose **Create account**. Pick a username, a unique password of 15 or more characters and a device label. Save the password in your password manager. There is no reset service yet. Accounts are separate for each product.
 
 Edit the profile to choose a display name and avatar. The app confirms the first sign-in when there is no unexpired confirmed session. Confirmation marks a device in the account list. It is separate from authentication and from pairing for local transfers.
 
@@ -44,7 +44,14 @@ The server retains up to six sessions. Confirmed member sessions last up to 30 d
 
 ### Devices and sharing
 
-The session list shows recently active and idle sign-ins. Optional nicknames are stored separately, up to 12. Profiles, session labels and nicknames are readable by the database operator. Use non-sensitive names. The account server never receives transferred files, clipboard data, sharing keys or transfer history. Continue pairing with a local QR code. Revoking a sign-in leaves existing LAN and Bluetooth pairings untouched.
+The session list shows recently active and idle sign-ins. Optional nicknames are stored separately, up to 12. Profiles, session labels and nicknames are readable by the database operator. Use non-sensitive names. Local transfers, the local clipboard and QR credentials stay outside the account service. Only text sent with **Send text** uses the encrypted relay. Continue pairing with a local QR code. Revoking a sign-in leaves existing LAN and Bluetooth pairings untouched.
+
+### Test Remote Bridge
+
+1. Open **Remote Bridge** on both clients. Confirm the two sessions. Each confirmed member client registers a public key when the panel opens. Local QR pairing is independent.
+2. Choose the recipient, then paste or type a short message. Select **Send text**. The recipient checks for messages while the panel is open. Use the refresh arrow for an immediate check.
+3. Preview the text, use **Copy text** if needed, then **Dismiss**. Copying on Windows also updates the system clipboard. Pause local clipboard sync first if you have other nearby devices paired.
+4. Close the recipient panel, send a reply and reopen within ten minutes. The latest clip replaces any previous clip for that recipient. Sign out a sender to invalidate its queued clip. Existing copies on a device stay there.
 
 ## 4. Build the apps after starting the service
 
@@ -53,7 +60,16 @@ The session list shows recently active and idle sign-ins. Optional nicknames are
 .\apps\android\gradlew.bat -p apps/android :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Windows output is `dist/LANBridge-Desktop/LANBridge.exe`. The Android debug APK is `apps/android/app/build/outputs/apk/debug/app-debug.apk`. Only debug builds include the public development issuer. Rebuild after changing the issuer. No release package is configured for a hosted account API.
+Windows output is `dist/LANBridge-Desktop/LANBridge.exe`. The Android debug APK is `apps/android/app/build/outputs/apk/debug/app-debug.apk`. Only debug builds include the public development issuer. Rebuild after changing the issuer. The default builds point to loopback. No public relay is provisioned.
+
+To build for a separately deployed relay, run the [hosted setup](README.md) with a valid HTTPS certificate. Migrate existing databases before upgrading. Set the same origin without a trailing slash on both clients. Use your own host in place of the example.
+
+```powershell
+.\apps\windows\build.ps1 -AccountOrigin 'https://bridge.example.org'
+.\apps\android\gradlew.bat -p apps/android '-PaccountOrigin=https://bridge.example.org' :app:assembleDebug
+```
+
+The hosted builds use the operating system trust store. Configure the account service and Google redirect URLs for the deployed origin. Keep credentials on the service. Never bundle an OAuth secret in a client.
 
 With one trusted USB debugging device connected, use the Android SDK platform tools. Verify device identity first. Avoid uninstalling an app with real local data. Use an isolated QA install or emulator for tests.
 

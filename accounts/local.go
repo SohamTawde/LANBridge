@@ -146,11 +146,11 @@ func local(cmd string) {
 		admin.Disconnect(ctx)
 		mustLocal(os.WriteFile(path("ready"), []byte("1"), 0600))
 	}
-	if _, err := os.Stat(path("google-v1")); os.IsNotExist(err) {
+	if _, err := os.Stat(path("remote-clipboard-v1")); os.IsNotExist(err) {
 		a := connect("owner")
 		mustLocal(migrate(ctx, a.Database(database)))
 		a.Disconnect(ctx)
-		mustLocal(os.WriteFile(path("google-v1"), []byte("1"), 0600))
+		mustLocal(os.WriteFile(path("remote-clipboard-v1"), []byte("1"), 0600))
 	}
 	client := connect("runtime")
 	defer client.Disconnect(context.Background())
@@ -158,6 +158,7 @@ func local(cmd string) {
 	app, err := newService(ctx, client.Database(database), origin, true)
 	mustLocal(err)
 	mustLocal(app.configureGoogle(path(prefix + "-Google.env")))
+	go app.cleanRemoteClips(context.Background())
 	fmt.Println(origin)
 	server := http.Server{Addr: defaultListen, Handler: app, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 45 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 16 << 10, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
 	mustLocal(server.ListenAndServeTLS(path("site.pem"), path("site.pem")))

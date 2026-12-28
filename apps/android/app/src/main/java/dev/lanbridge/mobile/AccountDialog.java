@@ -24,7 +24,7 @@ import org.json.JSONObject;
 // Isolated from paired peers, external pages and the transfer WebView.
 // Only bundled UI files are visible. The API is pinned to this debug build's issuer.
 public final class AccountDialog extends Dialog {
-    private static final String ORIGIN = "https://localhost:8443";
+    private static final String ORIGIN = BuildConfig.ACCOUNT_ORIGIN;
     private static final String UI = "https://accounts.invalid/";
     private static final String APP = "LANBRIDGE";
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -59,7 +59,7 @@ public final class AccountDialog extends Dialog {
                 String uri = r.getUrl().toString();
                 if (uri.startsWith(UI)) {
                     String filename = uri.substring(UI.length());
-                    if (filename.matches("index\\.html|account\\.css|(panel|sync|account|backup|product)\\.js")) {
+                    if (filename.matches("index\\.html|account\\.css|(panel|sync|account|backup|product|remote)\\.js")) {
                         String mime = filename.endsWith(".js") ? "application/javascript"
                                 : filename.endsWith(".css") ? "text/css" : "text/html";
                         try {
@@ -118,12 +118,29 @@ public final class AccountDialog extends Dialog {
         private void returnGoogle(String id, String token) {
             if (!closed) page.evaluateJavascript("window['cb" + id + "']?.(" + JSONObject.quote(token) + ")", null);
         }
+        // Only this bundled, non-navigable dialog can request clipboard access.
+        @JavascriptInterface public String pasteText() {
+            if (closed || !page.hasWindowFocus()) return "";
+            android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
+            android.content.ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return "";
+            CharSequence value = clip.getItemAt(0).getText();
+            if (value == null) return "";
+            if (value.length() > 16384) return null;
+            return value.toString();
+        }
+        @JavascriptInterface public boolean copyText(String value) {
+            if (closed || !page.hasWindowFocus() || value == null || value.length() > 16384) return false;
+            android.content.ClipboardManager cm = activity.getSystemService(android.content.ClipboardManager.class);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Remote Bridge", value));
+            return true;
+        }
         @JavascriptInterface public boolean dark() { return night; }
         @JavascriptInterface public void close() { page.post(AccountDialog.this::dismiss); }
         @JavascriptInterface public void call(String id, String route, String method, String owner, String data) {
             if (closed || !id.matches("[0-9a-f-]{36}") || data.length() > 10 * 1024 * 1024
                     || !owner.matches("[A-Za-z0-9_-]{0,32}")
-                    || !(method+" "+route).matches("GET (google-config|session|devices|data|sync|stats)|PUT (data|profile|sync)|DELETE (data|sync)|POST (google-start|google-finish|google-enroll|google-unlink|login|register|password|revoke|logout|presence|confirm-pair|refresh-code|verify-device|remove-device|erase)")) return;
+                    || !(method+" "+route).matches("GET (google-config|session|devices|data|sync|stats)|PUT (remote-key|data|profile|sync)|DELETE (remote-clip|data|sync)|POST (remote-clip|google-start|google-finish|google-enroll|google-unlink|login|register|password|revoke|logout|presence|confirm-pair|refresh-code|verify-device|remove-device|erase)")) return;
             worker.execute(() -> {
                 if (closed) return;
                 String answer;
@@ -139,7 +156,7 @@ public final class AccountDialog extends Dialog {
         AssetManager assets = context.getAssets();
         String prefix = "__Host-"+APP.toLowerCase(java.util.Locale.ROOT)+"-session=";
         if (session == null) session = SessionStore.load(context, prefix);
-        if (sockets == null) {
+        if (sockets == null && ORIGIN.equals("https://localhost:8443")) {
             KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());
             store.load(null, null);
             try (InputStream in = assets.open("account/issuer.crt")) {
@@ -153,7 +170,7 @@ public final class AccountDialog extends Dialog {
         }
         HttpsURLConnection conn = (HttpsURLConnection)new URL(ORIGIN+"/api/"+route).openConnection(java.net.Proxy.NO_PROXY);
         try {
-            conn.setSSLSocketFactory(sockets);
+            if (sockets != null) conn.setSSLSocketFactory(sockets);
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
             conn.setConnectTimeout(5000);

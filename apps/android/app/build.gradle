@@ -1,8 +1,12 @@
 plugins { id 'com.android.application' version '9.5.3' }
+def accountOrigin = providers.gradleProperty('accountOrigin').getOrElse("https://localhost:8443")
+if (!(accountOrigin ==~ /https:\/\/[a-zA-Z0-9.-]+(:[0-9]{1,5})?/)) throw new GradleException("Expected an HTTPS account origin")
 android {
+    buildFeatures { buildConfig = true }
     namespace 'dev.lanbridge.mobile'
     compileSdk 37
     defaultConfig {
+        buildConfigField 'String', 'ACCOUNT_ORIGIN', '"' + accountOrigin + '"'
         applicationId 'dev.lanbridge.mobile'
         if (project.hasProperty('isolatedDeviceTests')) applicationIdSuffix '.qa'
         minSdk 26

@@ -53,6 +53,8 @@ type credentials struct {
 	Password string `json:"password"`
 }
 type loginSession struct {
+	RemoteKey     []byte      `bson:"remotekey,omitempty"`
+	Inbox         *remoteClip `bson:"inbox,omitempty"`
 	ID, Label     string
 	Created, Seen time.Time
 	Trusted       bool
@@ -231,7 +233,7 @@ func (s *service) api(w http.ResponseWriter, r *http.Request, ip string) int {
 		fields["googleonly"] = 1
 		fields["photo"] = 1
 	}
-	if route == "GET /api/devices" || route == "POST /api/verify-device" || route == "POST /api/refresh-code" {
+	if route == "PUT /api/remote-key" || route == "POST /api/remote-clip" || route == "DELETE /api/remote-clip" || route == "GET /api/devices" || route == "POST /api/verify-device" || route == "POST /api/refresh-code" {
 		fields["sessions"] = 1
 	}
 	if route == "POST /api/erase" || route == "POST /api/password" || route == "POST /api/confirm-pair" {
@@ -259,6 +261,8 @@ func (s *service) api(w http.ResponseWriter, r *http.Request, ip string) int {
 	filter["_id"] = a.Username
 	filter["role"] = a.Role
 	switch route {
+	case "PUT /api/remote-key", "POST /api/remote-clip", "DELETE /api/remote-clip":
+		return s.remote(w, r, filter, a, d)
 	case "PUT /api/sync", "GET /api/sync", "DELETE /api/sync":
 		if database != "scribbly" {
 			return 404

@@ -132,6 +132,7 @@ func main() {
 	if err := app.configureGoogle(""); err != nil {
 		log.Fatal("Check Google OAuth client settings")
 	}
+	go app.cleanRemoteClips(context.Background())
 	addr := env("LISTEN")
 	if addr == "" {
 		addr = defaultListen
@@ -223,7 +224,7 @@ func (s *service) site(w http.ResponseWriter, r *http.Request) {
 	if path == "/app/" {
 		path = "/app/index.html"
 	}
-	if path == "/account.js" || path == "/account.css" || path == "/product.js" || path == "/panel.js" || path == "/sync.js" {
+	if path == "/account.js" || path == "/account.css" || path == "/remote.js" || path == "/product.js" || path == "/panel.js" || path == "/sync.js" {
 		http.ServeFileFS(w, r, public, "public"+path)
 		return
 	}

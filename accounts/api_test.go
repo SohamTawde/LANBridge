@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/rand"
 	"crypto/tls"
 	"encoding/json"
 	"io"
@@ -226,6 +228,27 @@ func TestMongo(t *testing.T) {
 	if json.Unmarshal([]byte(call("GET", "devices", "", 200)), &own) != nil || own[1].Code != "" || !own[0].Trusted {
 		t.Fatal("code must only appear on new device")
 	}
+	// Exercise the relay through the same HTTPS handlers as the apps.
+	publish := func() ([]byte, string) {
+		key, err := ecdh.P256().GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pub := key.PublicKey().Bytes()
+		payload, _ := json.Marshal(map[string]any{"key": pub})
+		return pub, string(payload)
+	}
+	_, keyA := publish()
+	pubB, keyB := publish()
+	call("PUT", "remote-key", keyA, 204)
+	call("PUT", "remote-key", keyA, 204)
+	call("PUT", "remote-key", keyB, 409)
+	cookie = second
+	call("PUT", "remote-key", keyB, 403)
+	if strings.Contains(call("GET", "devices", "", 200), "remoteKey") {
+		t.Fatal("key returned before confirmation")
+	}
+	cookie = first
 	confirm := `{"id":"` + other[1].ID + `","code":"` + other[1].Code + `"}`
 	cookie = second
 	call("POST", "verify-device", confirm, 403)
@@ -235,10 +258,74 @@ func TestMongo(t *testing.T) {
 	call("POST", "verify-device", confirm, 403)
 	cookie = second
 
+	call("PUT", "remote-key", keyB, 204)
+	readInbox := func(index int) *remoteClip {
+		t.Helper()
+		var rows []struct{ Inbox *remoteClip }
+		if json.Unmarshal([]byte(call("GET", "devices", "", 200)), &rows) != nil || len(rows) <= index {
+			t.Fatal("bad device list")
+		}
+		return rows[index].Inbox
+	}
+	send := func(to string, size, want int) {
+		t.Helper()
+		packet, _ := json.Marshal(map[string]any{"to": to, "receiverKey": pubB, "nonce": make([]byte, 12), "ciphertext": make([]byte, size)})
+		call("POST", "remote-clip", string(packet), want)
+	}
+	send(other[1].ID, 20, 400)
+	cookie = first
+	send("unrelated", 20, 403)
+	send(other[1].ID, 16, 400)
+	send(other[1].ID, maxClipBytes+17, 400)
+	call("POST", "remote-clip", `{"text":"plaintext"}`, 400)
+	change(bson.M{"role": "reader"})
+	send(other[1].ID, 20, 403)
+	change(bson.M{"role": "member"})
+	send(other[1].ID, 20, 204)
+	if readInbox(1) != nil {
+		t.Fatal("another session's inbox was returned")
+	}
+	cookie = second
+	received := readInbox(1)
+	if received == nil || received.From != own[0].ID || len(received.Ciphertext) != 20 {
+		t.Fatal("missing delivery")
+	}
+	cookie = first
+	send(other[1].ID, 25, 204)
+	cookie = second
+	clearClip := func(id string, want int) { t.Helper(); call("DELETE", "remote-clip", `{"id":"`+id+`"}`, want) }
+	clearClip(received.ID, 409)
+	next := readInbox(1)
+	if next == nil || next.ID == received.ID || len(next.Ciphertext) != 25 {
+		t.Fatal("stale dismissal dropped a new delivery")
+	}
+	clearClip(next.ID, 204)
+	if readInbox(1) != nil {
+		t.Fatal("dismissed item returned")
+	}
+	cookie = first
+	send(other[1].ID, 20, 204)
+	cookie = second
+	change(bson.M{"sessions.1.inbox.until": time.Now().Add(-time.Minute)})
+	if readInbox(1) != nil {
+		t.Fatal("expired clip returned")
+	}
+	if err := app.expireClips(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := app.users.CountDocuments(ctx, bson.M{"_id": user, "sessions.inbox": bson.M{"$exists": true}}); err != nil || n != 0 {
+		t.Fatal("expired envelope retained")
+	}
+	cookie = first
+	send(other[1].ID, 20, 204)
+	cookie = second
 	change(bson.M{"sessions.0.expires": time.Now().Add(-time.Minute)})
 	cookie = first
 	call("GET", "data", "", 401)
 	cookie = second
+	if readInbox(0) != nil {
+		t.Fatal("delivery survived expired sender")
+	}
 	var doc struct {
 		Revision int
 		Data     json.RawMessage

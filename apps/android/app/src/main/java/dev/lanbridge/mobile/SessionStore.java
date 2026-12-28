@@ -18,6 +18,13 @@ import javax.crypto.spec.GCMParameterSpec;
 final class SessionStore {
     private static final String ALIAS = "account-session-v1";
 
+    // Preserve existing local sessions, while binding hosted sessions to their service.
+    private static byte[] binding(Context context) {
+        String origin = BuildConfig.ACCOUNT_ORIGIN;
+        return (context.getPackageName() + (origin.equals("https://localhost:8443") ? "" : "|" + origin))
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
     private static AtomicFile file(Context context) {
         return new AtomicFile(new File(context.getNoBackupFilesDir(), ALIAS));
     }
@@ -45,7 +52,7 @@ final class SessionStore {
             byte[] data = file.readFully();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, key(false), new GCMParameterSpec(128, data, 0, 12));
-            cipher.updateAAD(context.getPackageName().getBytes(StandardCharsets.UTF_8));
+            cipher.updateAAD(binding(context));
             String value = new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.US_ASCII);
             if (valid(value, prefix)) return value;
         } catch (Exception ignored) {
@@ -65,7 +72,7 @@ final class SessionStore {
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key(true));
-            cipher.updateAAD(context.getPackageName().getBytes(StandardCharsets.UTF_8));
+            cipher.updateAAD(binding(context));
             byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.US_ASCII));
             out = file.startWrite();
             out.write(cipher.getIV());

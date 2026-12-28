@@ -165,3 +165,40 @@ body.google-return{margin:0;display:grid;place-items:center;min-height:100vh;bac
 #account-root .review-actions #review-submit{flex:1.7}
 #account-root #enter-signin-code,#account-root #show-signin-code{width:100%;margin:6px 0;min-height:44px}
 @media(max-height:490px){#account-root #review-signin .review-icon{display:none}#account-root #review-signin h2{margin-top:0}}
+/* Remote Bridge */
+#account-root #cloud-shell.prism{width:min(466px,96vw)}
+#account-root .prism .profile-head{padding:12px 15px;border-radius:17px;flex-wrap:nowrap}
+#account-root .prism .profile-head div{min-width:0}
+#account-root .prism .profile-head button{margin:0;padding:9px 13px}
+#account-root #remote-bridge{margin:21px 0 18px}
+#account-root #remote-bridge svg{width:17px;height:17px;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#account-root .rb-head,#account-root .rb-actions,#account-root .rb-destination,#account-root .rb-badge,#account-root #rb-send{display:flex;align-items:center;gap:8px}
+#account-root .rb-head,#account-root .rb-actions{justify-content:space-between}
+#account-root .rb-head h2{font-size:23px;margin:0}
+#account-root .rb-badge{border-radius:20px;background:var(--shade);color:var(--ink);font-weight:650;padding:5px 10px;font-size:12px;gap:5px}
+#account-root #remote-bridge .rb-badge svg{width:14px;height:14px}
+#account-root .rb-compose,#account-root #rb-incoming{border-radius:20px;border:1px solid var(--line);background:var(--paper);padding:13px;margin-top:12px}
+#account-root #rb-incoming{border-color:var(--accent);background:var(--shade);animation:unfold .2s ease-out;overflow-wrap:anywhere}
+#account-root #rb-time{font-size:12px;white-space:nowrap}
+#account-root #rb-preview{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:12px;border-radius:12px;background:var(--paper);font:inherit;max-height:145px;overflow:auto;user-select:text}
+#account-root #remote-bridge button{margin:0;min-height:42px}
+#account-root #remote-bridge button:disabled{opacity:.54;cursor:default}
+#account-root .rb-destination label{margin:0 0 0 4px;color:var(--quiet);font-size:14px}
+#account-root #rb-target{min-width:0;flex:1;font:inherit;font-weight:650;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px;height:43px}
+#account-root #rb-refresh{background:var(--shade);width:42px;display:grid;place-content:center}
+#account-root #rb-text{resize:vertical;min-height:96px;max-height:32vh;margin:12px 0;line-height:1.4}
+#account-root #rb-size{margin:0 auto 0 0;font-size:12px}
+#account-root #rb-status{font-weight:650;color:var(--ink)}
+#account-root #rb-status:empty,#account-root #rb-hint:empty{display:none}
+#account-root #rb-hint,#account-root .rb-help{font-size:13px;margin:10px 3px;line-height:1.45}
+#account-root #rb-status.error,#account-root #rb-size.error{color:var(--bad)}
+.topbar-right #open-cloud,header.wrap #open-cloud{max-width:none;flex-shrink:0}
+@media(max-width:480px){
+ #account-root #cloud-shell.prism{width:100vw;max-width:100vw;max-height:100dvh;border-radius:20px}
+ #account-root .prism #cloud{padding:12px 14px}
+ #account-root #remote-bridge button{padding:9px 12px}
+ #account-root .rb-compose{padding:10px}
+ #account-root .cloud-top{padding:10px 15px}
+ header.wrap #open-cloud{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#account-root #rb-incoming{animation:none}}

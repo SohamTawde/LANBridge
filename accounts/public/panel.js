@@ -30,13 +30,13 @@
  const lanControls=`<details class="cloud-card"><summary>Device nicknames</summary><p>Private list only. Scan a QR code in Bridge to pair and transfer files.</p><label>One per line<textarea id="device-labels" rows="3" placeholder="Home laptop&#10;Work phone"></textarea></label>
  <button data-write id="save-labels">Save list</button><button id="load-labels">Reload list</button><button data-write id="cloud-clear">Delete list</button></details>`;
  // The template contains only bundled strings. Render user-controlled values with textContent.
- host.innerHTML=`<dialog id="cloud-shell" aria-labelledby="account-title" class="${ink?'ink':'prism'}">
- <header class="cloud-top"><span class="cloud-mark">${logo}</span><strong>${ink?'Scribbly':'LANBridge'}</strong><button id="cloud-close" aria-label="Close account">×</button></header>
+ host.innerHTML=`<dialog id="cloud-shell" aria-label="Remote Bridge" class="${ink?'ink':'prism'}">
+ <header class="cloud-top"><span class="cloud-mark">${logo}</span><strong>Remote Bridge</strong><button id="cloud-close" aria-label="Close account">×</button></header>
  <div id="google-wait" hidden role="status"><span>Complete sign-in with Google…</span><button id="google-cancel" type="button">Cancel</button></div>
  <section id="cloud" data-app="${ink?'SCRIBBLY':'LANBRIDGE'}">
  <form id="cloud-login" method="post" action="/api/login">
- <div class="cloud-hero"><h2 id="account-title">${ink?'Welcome back':'Sign in to LANBridge'}</h2>
- <p>${ink?'Keep your notes together, even when you switch screens.':'Manage your devices in one place. Your files and clipboard stay local.'}</p></div>
+ <div class="cloud-hero"><h2 id="account-title">${ink?'Welcome back':'Send text anywhere'}</h2>
+ <p>${ink?'Keep your notes together, even when you switch screens.':'Sign in on both devices to send clipboard text across networks. Local sharing works without an account.'}</p></div>
  <button id="google-login" type="button" hidden>
  <svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.49h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.63z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.95v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.95a9 9 0 0 0 0 8.08z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.45 1.35l2.59-2.59A8.7 8.7 0 0 0 9 0 9 9 0 0 0 .95 4.96l3.01 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>
  Continue with Google</button>
@@ -54,9 +54,26 @@
  <p id="session-alert" role="status" hidden></p>
  <button id="enter-signin-code" class="cloud-primary" hidden>Enter the other code</button>
  <button id="show-signin-code" hidden>Show my code</button>
+ <section id="remote-bridge" hidden aria-label="Remote clipboard">
+  <div class="rb-head"><h2>Clipboard</h2><span class="rb-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Encrypted</span></div>
+  <div id="rb-incoming" hidden>
+   <div class="rb-head"><strong id="rb-sender"></strong><span id="rb-time"></span></div>
+   <pre id="rb-preview" dir="auto"></pre>
+   <div class="rb-actions"><button id="rb-dismiss">Dismiss</button><button id="rb-copy" class="cloud-primary">Copy text</button></div>
+  </div>
+  <div class="rb-compose">
+   <div class="rb-destination"><label for="rb-target">To</label><select id="rb-target" aria-describedby="rb-hint"></select>
+   <button aria-label="Refresh devices" title="Refresh devices" id="rb-refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button></div>
+   <p id="rb-hint"></p>
+   <textarea id="rb-text" aria-label="Text to send" placeholder="Paste or type text to send…" rows="4" dir="auto" spellcheck="false" autocomplete="off"></textarea>
+   <div class="rb-actions"><button id="rb-paste">Paste</button><output id="rb-size" for="rb-text"></output><button class="cloud-primary" id="rb-send" disabled>Send text <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-8 18-2-8-8-2zM11 13 21 3"/></svg></button></div>
+  </div>
+  <p id="rb-status" role="status"></p>
+  <p class="rb-help">Only text you send leaves this device. A new clip replaces the previous one and expires in 10 minutes.</p>
+ </section>
  <div id="cloud-data">${ink?scribControls:lanControls}</div>
  <section class="cloud-card"><h3>Signed-in devices</h3>
- <p>${ink?'Only confirm a code you see on your own device.':'Confirm another sign-in with its code. To transfer files or clipboard text, pair separately.'}</p>
+ <p>${ink?'Only confirm a code you see on your own device.':'Confirm devices you recognise. Nearby sharing still uses local pairing.'}</p>
  <div id="session-list"></div><button id="refresh-devices">Refresh</button></section>
  <details class="cloud-card"><summary>Security & privacy</summary>
  <p id="google-description" hidden></p>
@@ -112,12 +129,12 @@
  trigger.setAttribute('aria-controls','cloud-shell');
  const label=document.createElement('span');
  if(!ink){
-   trigger.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>';
+   trigger.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18a5 5 0 0 1-.6-9.96A7 7 0 0 1 18.8 10 4.1 4.1 0 0 1 19 18h-2M9 15l3-3 3 3m-3-3v9"/></svg>';
  }
  trigger.append(label);
  function setTrigger(text){
-   label.textContent=text||(ink?'Account & sync':'Sign in');
-   trigger.title=text?'Manage account · '+text:label.textContent;
+   label.textContent='Remote Bridge';
+   trigger.title=text?'Remote Bridge · '+text:'Send text across networks';
    trigger.classList.toggle('has-account',!!text);
  }
  setTrigger();
