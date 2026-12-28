@@ -91,6 +91,7 @@ public final class MainActivity extends Activity {
       pairing(shared);
     else
       open(HOME + "/mobile/index.html");
+    if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) BridgeLaunch.show(this);
     if (state != null) {
       download = state.getString("download");
       nearbyDevice = state.getString("nearbyDevice");
@@ -309,6 +310,10 @@ public final class MainActivity extends Activity {
           prismDialog("Disconnect desktop?",
               "Pair again with a new invitation. Transfers already started can finish in the background.",
               null, "Cancel", null, "Disconnect", () -> disconnectDesktop(allowed)).show();
+          return true;
+        }
+        if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/account")) {
+          new AccountDialog(MainActivity.this, PrismTheme.isDark(MainActivity.this)).show();
           return true;
         }
         if (r.isForMainFrame() && r.hasGesture() && next.equals(allowed + "/mobile/theme")) {

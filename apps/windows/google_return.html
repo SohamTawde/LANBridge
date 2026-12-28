@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{if .Cancelled}}Sign-in interrupted{{else}}Return to LANBridge{{end}}</title>
+<script nonce="{{.Nonce}}">history.replaceState(null, '', '/auth/google/done')</script>
+<style nonce="{{.Nonce}}">
+:root{color-scheme:light dark;--base:#fcf8f2;--surface:#fffefa;--wash:#ede7ff;--ink:#22173d;--muted:#635875;--line:#29174a22;--paper:#fff;--accent:#96f1cd}
+@media(prefers-color-scheme:dark){
+ :root{--base:#171125;--surface:#261b38;--wash:#211636;--ink:#fffaf5;--muted:#d3c9e1;--line:#bba4f634;--paper:#342748}
+}
+*{box-sizing:border-box}
+body{min-height:100vh;min-height:100svh;display:grid;place-items:center;margin:0;padding:24px;background:radial-gradient(ellipse at center,var(--surface) 10%,transparent 85%),linear-gradient(115deg,var(--base),var(--wash));color:var(--ink);font:16px/1.55 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+main{width:min(100%,520px);text-align:center}
+main>svg{display:block;margin:0 auto;width:min(78%,248px);height:auto;overflow:visible}
+h1{font-size:clamp(29px,5vw,41px);font-weight:780;line-height:1.14;letter-spacing:-.045em;margin:24px 0 14px;text-wrap:balance}
+p{max-width:360px;margin:auto;color:var(--muted);font-size:17px;line-height:1.55;text-wrap:pretty}
+aside{display:inline-flex;gap:7px;align-items:center;margin-top:31px;padding-top:21px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex-wrap:wrap;justify-content:center}
+kbd{display:inline-block;padding:3px 9px;background:var(--paper);border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+.badge{transform-origin:175px 125px}
+@media(prefers-reduced-motion:no-preference){
+ .window{animation:arrive .48s cubic-bezier(.2,.8,.2,1) both}
+ .badge{animation:pop .42s .3s cubic-bezier(.2,.85,.35,1.45) both}
+ @keyframes arrive{from{transform:translateY(16px) rotate(-6deg);opacity:0}}
+ @keyframes pop{from{transform:scale(.4);opacity:0}}
+}
+</style>
+</head>
+<body>
+<main>
+<svg aria-hidden="true" viewBox="0 0 240 164" fill="none">
+ <g stroke-linecap="round" stroke-width="4">
+  <path d="M21 52 9 48m16-9-9-11m211 50 8-3m-13-11 7-9" stroke="#916aff"/>
+  <path d="m27 119-9 7m16 2-2 10m159-119 6-10" stroke="var(--accent)"/>
+ </g>
+ <g class="window">
+  <rect x="41" y="25" width="166" height="118" rx="20" fill="#693df0" transform="rotate(6 124 84)"/>
+  <rect x="36" y="13" width="168" height="124" rx="19" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
+  <path d="M36 37h168" stroke="var(--line)" stroke-width="2"/>
+  <circle cx="52" cy="25" r="3.5" fill="#ff997e"/><circle cx="64" cy="25" r="3.5" fill="#ffd245"/><circle cx="76" cy="25" r="3.5" fill="#6adab6"/>
+  <svg x="77" y="39" width="86" height="86" viewBox="0 0 44 44">
+  <rect x="1.1" y="1.1" width="41.8" height="41.8" rx="13" stroke="#201737" stroke-width="2.2" fill="#603cf4"/>
+  <g fill="none" stroke="#fff" stroke-width="3.7" stroke-linecap="round">
+    <path d="M18 14l3-3a8 8 0 0 1 11 11l-4 4a8 8 0 0 1-11-1"/>
+    <path d="M26 30l-3 3a8 8 0 0 1-11-11l4-4a8 8 0 0 1 11 1"/>
+  </g>
+</svg>
+ </g>
+ <g class="badge">
+  <circle cx="175" cy="125" r="26" fill="{{if .Cancelled}}#ffb698{{else}}var(--accent){{end}}" stroke="#211536" stroke-width="3"/>
+  <path d="{{if .Cancelled}}m167 117 16 16m0-16-16 16{{else}}m164 125 8 8 15-17{{end}}" stroke="#211536" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+ </g>
+</svg>
+{{if .Cancelled}}
+<h1>Sign-in interrupted</h1>
+<p>Close this tab and start again from LANBridge when you’re ready.</p>
+{{else}}
+<h1>Return to LANBridge</h1>
+<p>Finish signing in from the Windows app. You can close this tab now.</p>
+{{end}}
+<aside>Press <kbd>Alt</kbd> + <kbd>Tab</kbd> to switch windows</aside>
+</main>
+</body>
+</html>

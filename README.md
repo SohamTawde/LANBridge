@@ -67,3 +67,9 @@ Use the Android app for QR verification. Ordinary browsers do not verify the QR 
 ## Project
 
 [Requirements](docs/design/requirements.md.docx) · [Architecture](docs/design/architecture.md.docx) · [Design](docs/design/design.md.docx) · [Roadmap](docs/design/tasks.md.docx) · [All rights reserved](LICENSE)
+
+## Optional account service (private preview)
+
+Try [local accounts and device management](accounts/LOCAL.md) on Windows, web and Android debug builds. Account sign-in is optional. Pair locally for sharing. Files, clipboard data and pairing keys never go to the account server.
+
+[Google sign-in setup](accounts/LOCAL.md#5-optional-google-sign-in) is available for local web, Windows and Android debug builds. To keep an existing account, sign in with your password first, then use **Security & privacy → Link Google account**.

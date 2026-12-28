@@ -33,3 +33,10 @@ updates:
       actions-security:
         applies-to: security-updates
         patterns: ['*']
+  - package-ecosystem: "gomod"
+    directory: "/accounts"
+    schedule:
+      interval: weekly
+    groups:
+      account-service:
+        patterns: ["*"]

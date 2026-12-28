@@ -40,6 +40,7 @@ type Dashboard struct {
 	Events                                  []history.Event
 	Transfers                               []web.Progress
 	Paired, Nearby                          []string
+	ConnectedInvitations                    []string
 }
 
 func (d *Desktop) call(command string, args ...string) (string, error) {

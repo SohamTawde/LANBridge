@@ -11,6 +11,9 @@ try {
     $env:GOOS='windows'
     $env:GOARCH='amd64'
     $env:CGO_ENABLED='0'
+    $account=Join-Path $PSScriptRoot 'frontend/account'
+    New-Item -ItemType Directory -Force $account | Out-Null
+    Copy-Item -Path "$root/accounts/public/*.js","$root/accounts/public/account.css" -Destination $account -Force
     & $Go build -tags production -trimpath -ldflags '-H windowsgui' -o "$folder/LANBridge.exe" ./apps/windows
     if($LASTEXITCODE){throw 'Windows build failed'}
     Copy-Item -LiteralPath "$PSScriptRoot/LANBridge.exe.manifest" -Destination $folder -Force

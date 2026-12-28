@@ -1,0 +1,167 @@
+#account-root{--ink:#241745;--bg:#fffaf3;--paper:#fffefa;--shade:#eee6fb;--line:#ded6eb;--quiet:#655879;--accent:#6936e8;--pop:#ffe581;--bad:#a72e47;color:var(--ink);font:15px/1.48 "Segoe UI",system-ui,sans-serif;text-align:left}
+#account-root:has(.night){--bg:#221b34;--paper:#312745;--shade:#43365c;--ink:#fff8f2;--line:#594970;--quiet:#d3c5eb;--accent:#7b49f0;--pop:#ffe585;--bad:#ff95ad}
+#account-root:has(.prism){--pop:#a7f4d7;--accent:#613bea}
+#account-root:has(.prism.night){--bg:#111821;--paper:#1b2630;--ink:#f4fff9;--quiet:#bacbce;--shade:#273b3b;--line:#364953}
+#account-root *{box-sizing:border-box;letter-spacing:normal}
+#account-root dialog{position:fixed;inset:0;width:min(438px,95vw);max-height:92dvh;overflow:auto;margin:auto;border:1px solid var(--line);border-radius:26px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 24px 90px #160b4040;overscroll-behavior:contain;color-scheme:light;scrollbar-width:thin}
+#account-root dialog.night{color-scheme:dark}
+#account-root dialog::backdrop{background:#100a286b;backdrop-filter:blur(5px)}
+#account-root dialog[open]{animation:unfold .2s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){#account-root dialog[open]{animation:none}}
+#account-root [hidden],#account-root dialog:not([open]){display:none!important}
+#account-root .ink{background-image:radial-gradient(#9984b32b .9px,transparent 1px);background-size:16px 16px}
+#account-root .cloud-top{position:sticky;top:0;z-index:2;display:flex;gap:9px;align-items:center;width:100%;padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--line);font-size:19px}
+#account-root .cloud-mark{width:34px;height:34px;display:grid;place-items:center;background:var(--pop);border-radius:12px}
+#account-root .ink .cloud-mark{background:none;transform:rotate(-9deg)}
+#account-root svg{width:32px;height:32px;fill:none;stroke:#241745;stroke-width:3;stroke-linecap:round}
+#account-root #cloud,#account-root #cloud-confirm{padding:18px 22px}
+#account-root .cloud-hero,#account-root .profile-head{padding:19px;border-radius:20px;background:var(--pop);color:#211438;overflow-wrap:anywhere}
+#account-root .ink .cloud-hero,#account-root .ink .profile-head{box-shadow:0 4px 0 #e8b531;transform:rotate(-.7deg)}
+#account-root h2{font-family:inherit;font-size:28px;font-weight:800;line-height:1.2;margin:5px 0 8px;color:inherit;letter-spacing:-1px}
+#account-root h3{font-size:17px;line-height:1.3;font-weight:750;margin:0 0 6px;color:inherit}
+#account-root p,#account-root output{display:block;font-size:14px;line-height:1.45;margin:9px 0;color:var(--quiet);overflow-wrap:anywhere}
+#account-root .cloud-hero p{color:inherit;margin-bottom:0}
+#account-root label{display:block;margin:14px 0;font:inherit;font-weight:650;color:var(--ink)}
+#account-root input,#account-root textarea{width:100%;display:block;font-family:inherit;font-size:16px;font-weight:400;padding:12px;margin-top:5px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink)}
+#account-root button,#prefs-account,#open-cloud{font:inherit;font-size:14px;font-weight:670;color:inherit;border:0;padding:11px 14px;border-radius:14px;background:var(--shade,#8152eb18);cursor:pointer;margin:3px 4px 3px 0;white-space:normal}
+#account-root button:hover,#open-cloud:hover,#prefs-account:hover{filter:brightness(.94)}
+#account-root button:focus-visible,#account-root input:focus{outline:3px solid #9465ff}
+#account-root #cloud-close{margin:0 0 0 auto;height:34px;width:34px;border-radius:50%;padding:0;font-size:21px}
+#account-root .cloud-primary,#account-root .cloud-tabs button[aria-pressed=true]{background:var(--accent);color:white}
+#account-root #cloud-submit{width:100%;padding:14px}
+#account-root .cloud-tabs{display:flex;background:var(--shade);margin:20px 0 14px;border-radius:16px;padding:4px}
+#account-root .cloud-tabs button{flex:1;margin:0;padding:10px 4px}
+#account-root .cloud-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;margin:14px 0;padding:15px}
+#account-root summary{cursor:pointer;font-weight:700}
+#account-root .profile-head,#account-root .session-row,#account-root .swatches{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#account-root .profile-head div,#account-root .session-row div{flex:1;min-width:110px;overflow-wrap:anywhere}
+#account-root .profile-head button{background:#ffffff91}
+#account-root small{display:block;font-size:13px;font-weight:500}
+#account-root #user-avatar,#account-root .swatches button{display:grid;place-items:center;width:39px;height:39px;font-size:20px;margin:0;padding:0;border-radius:50%;color:#281746}
+#account-root .swatches{margin:10px 0;gap:6px}
+#account-root .swatches [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+#account-root .session-row{padding:11px 0;border-top:1px solid var(--line)}
+#account-root .session-row button{padding:8px 10px}
+#account-root .danger{color:var(--bad)}
+#account-root #cloud-status:not(:empty),#account-root #session-alert{position:sticky;bottom:0;padding:12px;color:var(--ink);background:var(--shade);border-radius:14px;font-weight:600}
+#account-root #cloud-status:empty{display:none}
+#open-cloud{color:inherit;display:flex;align-items:center;gap:8px;min-height:40px}
+#sidebar #open-cloud::before{content:"◉";color:#9060f6;font-size:19px}
+#sidebar #open-cloud{width:100%;background:var(--selected)}
+#open-cloud>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#open-cloud>svg{width:18px;height:18px;flex-shrink:0}
+#open-cloud:focus-visible{outline:3px solid #e99a04;outline-offset:3px}
+.topbar-right #open-cloud,header.wrap #open-cloud{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:7px;
+  border-radius:999px;font-weight:700;line-height:1.2;transition:background .16s;
+}
+.topbar-right #open-cloud{
+  margin:0;min-height:33px;padding:7px 14px;font-size:13px;max-width:clamp(110px,15vw,176px);
+  color:#362079;background:white;--wails-draggable:no-drag
+}
+.topbar-right #open-cloud.has-account{background:#b7f6df;color:#193836}
+.topbar-right #open-cloud:hover{background:#e8e1ff}
+header.wrap #open-cloud{margin:0;padding:12px 18px;max-width:154px;background:var(--violet);color:white;font-size:15px;min-height:44px}
+header.wrap #open-cloud.has-account{background:var(--mint);color:var(--ink)}
+header.wrap:has(#open-cloud){gap:12px}
+header.wrap:has(#open-cloud) nav{margin-inline:auto;gap:clamp(14px,2.2vw,36px)}
+@media(max-width:1050px){
+  header.wrap:has(#open-cloud){width:94%;gap:9px}
+  header.wrap:has(#open-cloud) nav{font-size:14px;gap:14px}
+  header.wrap #open-cloud{font-size:14px;max-width:125px;min-height:40px;padding:10px 13px}
+}
+@media(max-width:880px){
+  header.wrap:has(#open-cloud) .small{margin:0;font-size:14px;padding:10px 12px}
+  header.wrap:has(#open-cloud) .brand{font-size:21px;gap:6px}
+  header.wrap:has(#open-cloud) nav{gap:10px}
+  header.wrap #open-cloud{max-width:108px}
+}
+@media(max-width:760px){header.wrap #open-cloud{margin-left:auto}}
+@media(max-width:500px){
+  header.wrap:has(#open-cloud) .small{width:40px;height:40px;padding:0;justify-content:center;font-size:0;gap:0}
+  header.wrap:has(#open-cloud) .small svg{display:block;width:18px;height:18px}
+  header.wrap:has(#open-cloud) .brand img{width:30px;height:30px}
+}
+@media(max-width:390px){
+  header.wrap:has(#open-cloud){gap:5px}
+  header.wrap:has(#open-cloud) .brand{font-size:18px}
+  header.wrap #open-cloud{max-width:80px;padding-inline:10px}
+  header.wrap #open-cloud>svg{display:none}
+}
+@media(max-width:480px){#account-root #cloud{padding:14px}#account-root .cloud-hero{padding:14px}}
+
+#account-root .cloud-card{width:auto;min-height:0}
+#account-root #cloud{width:auto;min-height:0;margin:0}
+#open-cloud{overflow-wrap:anywhere;max-width:190px}
+#account-root .profile-head,#account-root .cloud-hero{width:auto;min-height:0;margin:0}
+#account-root dialog[open]{display:block}
+#account-root form{display:block;margin:0}
+#account-root #cloud-signed{width:100%}
+#account-root .cloud-top strong{font-weight:800}
+#account-root .ink{font-family:"DM Sans","Segoe UI",sans-serif}
+#account-root .prism{font-family:Inter,"Segoe UI",sans-serif}
+#account-root #google-login{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:44px;margin:22px 0 0;padding:10px 16px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:22px;font:500 14px/20px Roboto,"Segoe UI",sans-serif}
+#account-root #google-login svg{width:20px;height:20px;stroke:none;flex-shrink:0}
+#account-root #google-login+.cloud-tabs{margin-top:12px}
+#account-root #google-enroll{padding:clamp(18px,5vw,28px);text-align:left;width:min(412px,94vw)}
+#account-root .setup-brand{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800}
+#account-root #setup-cancel{margin:0 0 0 auto;border-radius:50%;width:34px;height:34px;padding:0;font-size:21px;justify-content:center}
+#account-root #setup-title{margin:23px 0 12px;font-size:clamp(23px,6vw,29px);position:relative}
+#account-root .ink #setup-title::after{content:"";display:block;width:102px;height:5px;background:#ffcf38;border-radius:50%;transform:rotate(-2deg);margin-top:3px}
+#account-root #google-enroll label{margin:19px 0 6px}
+#account-root #setup-help{margin-top:8px;color:var(--quiet)}
+#account-root #google-enroll .cloud-primary{width:100%;margin:21px 0 0;min-height:46px}
+#account-root #google-enroll .setup-note{font-size:13px;line-height:1.45;text-align:center;margin:10px auto 18px}
+#account-root #google-enroll .setup-existing{display:block;width:100%;margin:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0 0;background:transparent;color:var(--ink)}
+#account-root #google-enroll .setup-existing:hover{text-decoration:underline}
+#account-root #google-enroll::backdrop{background:#160c358c;backdrop-filter:blur(10px)}
+#account-root .cloud-card details+label{margin-top:14px}
+#account-root .setup-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#account-root .setup-actions button{flex:1 1 112px;margin:0;min-height:44px;padding:10px 6px;justify-content:center}
+@media(prefers-reduced-motion:reduce){#account-root dialog[open]{animation:none}}
+#account-root #google-wait{position:sticky;top:62px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 20px;font-size:14px}
+#account-root #google-wait span:before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--accent);border-radius:50%;animation:google-breathe 1.1s ease-in-out infinite alternate}
+@keyframes google-breathe{from{opacity:.3;transform:scale(.75)}to{opacity:1;transform:scale(1.15)}}
+#account-root #user-avatar img,#account-root #avatars img{width:39px;height:39px;object-fit:cover;border-radius:50%}
+#account-root .profile-head.signed-in{animation:unfold .25s ease-out}
+@media(prefers-reduced-motion:reduce){#account-root #google-wait span:before,#account-root .profile-head.signed-in{animation:none}}
+body.google-return{margin:0;display:grid;place-items:center;min-height:100vh;background:#fffaf3;color:#241745;font:16px/1.55 "Segoe UI",system-ui,sans-serif;text-align:center}
+.google-return main{max-width:340px;padding:24px}
+.google-return h1{font-size:30px;letter-spacing:-.04em;line-height:1.2;margin:18px 0 10px}
+.google-return p{opacity:.8;margin:0}
+@media(prefers-color-scheme:dark){body.google-return{background:#20182f;color:#fffaf3}}
+#account-root #signin-code{width:min(390px,92vw);padding:clamp(16px,5vw,26px);text-align:center}
+#account-root #signin-code h2{margin:14px 0 8px;font-size:24px;line-height:1.15}
+#account-root #signin-code p{line-height:1.5;margin:0 auto;color:var(--quiet)}
+#account-root #signin-code .code-symbol{width:54px;height:54px;padding:12px;border-radius:18px;background:var(--pop);color:#261942;margin:auto;transform:rotate(-6deg)}
+#account-root .code-symbol svg{display:block;width:100%;height:100%}
+#account-root #signin-digits{display:flex;gap:clamp(3px,1vw,6px);margin:22px auto 14px;font:700 clamp(20px,7vw,29px)/1.9 ui-monospace,monospace}
+#account-root #signin-digits span{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;box-shadow:0 3px 0 var(--shade)}
+#account-root #signin-digits span:nth-child(3){margin-right:2.5%}
+#account-root #signin-code .code-note{font-size:13px}
+#account-root #signin-code button{display:block;width:100%;min-height:46px;margin:19px 0 0}
+#account-root #verification-code{font:700 23px/1.4 ui-monospace,monospace;text-align:center;letter-spacing:.2em}
+#account-root #verification-code::placeholder{letter-spacing:normal;font:500 16px system-ui}
+#account-root #review-signin{padding:clamp(17px,5vw,26px);width:min(390px,92vw);text-align:center}
+#account-root .review-icon{display:grid;place-items:center;margin:auto;background:var(--pop);color:#251744;width:54px;height:54px;border-radius:18px;transform:rotate(-6deg)}
+#account-root #review-signin h2{font-size:23px;margin:12px 0 8px}
+#account-root #review-signin p{font-size:14px;line-height:1.55;color:var(--quiet);margin:0;overflow-wrap:anywhere}
+#account-root #review-signin label{display:block;text-align:left;margin-top:16px}
+#account-root #review-code{display:block;width:100%;margin:5px 0 0;padding:10px 2px 10px .4em;text-align:center;font:700 27px/1.5 ui-monospace,monospace;letter-spacing:.32em;border:2px solid var(--line);border-radius:15px}
+#account-root #review-code:focus{border-color:var(--accent);outline:none}
+#account-root #review-code::placeholder{opacity:.35}
+#account-root #review-signin #review-message{color:var(--bad);margin-top:5px}
+#account-root .review-actions{display:flex;gap:10px;margin-top:16px}
+#account-root .review-actions button{flex:1;min-height:45px;margin:0}
+#account-root #signin-code,#account-root #review-signin{max-height:91vh;max-height:91dvh;overflow:auto;overscroll-behavior:contain}
+#account-root #signin-code .pair-choice{padding:14px 12px;margin:16px 0 0;border:1px solid var(--line);border-radius:16px}
+#account-root .pair-choice strong{font-size:15px}
+#account-root #signin-code .pair-choice p{margin:4px 0 0;font-size:14px}
+#account-root #signin-code #enter-other-code{margin-top:12px}
+#account-root #signin-code #close-signin-code{margin-top:7px}
+#account-root #review-password{width:100%;display:block;margin:6px 0 0;min-height:44px}
+#account-root #review-signin [hidden]{display:none}
+#account-root .review-actions #review-submit{flex:1.7}
+#account-root #enter-signin-code,#account-root #show-signin-code{width:100%;margin:6px 0;min-height:44px}
+@media(max-height:490px){#account-root #review-signin .review-icon{display:none}#account-root #review-signin h2{margin-top:0}}
