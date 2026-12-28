@@ -1120,6 +1120,28 @@ html[data-theme="light"] .icon-sun { display: none; }
   height: 100%;
 }
 
+.qr-success {
+  display:grid;
+  place-items:center;
+  width:192px;
+  height:192px;
+  border-radius:50%;
+  color:#087351;
+  background:radial-gradient(circle,#bdf6dc 54%,#90e6bf40 55%,#90e6bf00 71%);
+  animation:qr-pop .48s cubic-bezier(.22,1.45,.46,1) both;
+}
+.qr-success svg {width:74%;height:74%}
+.qr-success circle,.qr-success path {
+  stroke-dasharray:1;
+  animation:qr-draw .42s ease-out both;
+}
+.qr-success circle {transform:rotate(-90deg);transform-origin:center}
+.qr-success path {animation-delay:.28s;animation-duration:.33s}
+@keyframes qr-draw {from{stroke-dashoffset:1} to{stroke-dashoffset:0}}
+@keyframes qr-pop {from{transform:scale(.64);opacity:0} to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce) {
+  .qr-success,.qr-success circle,.qr-success path {animation:none}
+}
 .qr-countdown-row {
   display: flex;
   align-items: center;

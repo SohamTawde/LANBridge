@@ -57,6 +57,7 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 	case "dashboard":
 		state := struct {
 			Name, Downloads          string
+			ConnectedInvitations     []string
 			Clipboard, Paused, Phone bool
 			Desktops                 int
 			Events                   []history.Event
@@ -64,7 +65,8 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		}{
 			Name: b.Config.DeviceName, Downloads: b.Config.DownloadDir, Clipboard: b.Watcher != nil,
 			Paused: b.Watcher != nil && b.Watcher.Paused(), Phone: b.mobile.Online(), Desktops: len(b.connected()), Events: b.History.Recent(),
-			Transfers: b.mobile.Transfers(),
+			Transfers:            b.mobile.Transfers(),
+			ConnectedInvitations: b.mobile.ConnectedInvitations(),
 		}
 		data, e := json.Marshal(state)
 		return string(data), e
@@ -100,7 +102,8 @@ func (b *Bridge) control(ctx context.Context, r ipc.Request) (string, error) {
 		data, e := json.Marshal(struct {
 			URL string
 			PNG []byte
-		}{link, png})
+			ID  string
+		}{link, png, web.InvitationID(t)})
 		return string(data), e
 	case "send":
 		peers := b.connected()

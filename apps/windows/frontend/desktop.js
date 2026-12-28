@@ -128,12 +128,15 @@ function paint() {
 async function refresh() {
   try {
     const next = await api.State();
+    if (qrID && expiry > Date.now() && next.Online && next.ConnectedInvitations?.includes(qrID)) {
+      pairingComplete();
+    }
     const signature = JSON.stringify(next);
     if (signature !== previous) { state = next; previous = signature; paint(); }
     else if (state.Transfers?.length) transfers();
   } catch { toast("Couldn’t read sharing status."); }
 }
-async function poll() { await refresh(); setTimeout(poll,1200); }
+async function poll() { await refresh(); setTimeout(poll,qrID ? 500 : 1200); }
 act("sharing",async () => { $("sharing").disabled=true; try { await api.Toggle(); await refresh(); } finally { paint(); } });
 act("clip-toggle-btn",async () => { await api.Pause(!state.Paused); await refresh(); });
 $("clip-textarea").oninput = draft;
@@ -181,8 +184,25 @@ function setTheme(theme) {
 }
 setTheme(localStorage.getItem("theme")==="dark" ? "dark" : "light");
 act("theme-toggle",() => setTheme(document.documentElement.dataset.theme==="dark" ? "light":"dark"));
-let qrRequest = 0;
+let qrRequest = 0, qrID = "", qrDismiss;
+function pairingComplete() {
+  const generation = ++qrRequest;
+  clearCode();
+  $("qr-modal-title").textContent = "Phone paired";
+  $("qr-message").textContent = "Connected. You’re ready to share.";
+  $("qr-success").hidden = false;
+  document.querySelector(".qr-countdown-row").hidden = true;
+  $("qr-close-btn").focus();
+  qrDismiss = setTimeout(() => {
+    if (generation === qrRequest) modal("qr-modal", false);
+  }, 1450);
+}
 function clearCode() {
+  clearTimeout(qrDismiss);
+  qrID = "";
+  $("qr-success").hidden = true;
+  document.querySelector(".qr-countdown-row").hidden = false;
+  $("qr-modal-title").textContent = "Pair phone via QR";
   expiry = 0;
   $("qr-svg-container").replaceChildren();
   $("qr-svg-container").hidden = true;
@@ -201,6 +221,7 @@ async function invitation(startSharing = false) {
   $("qr-message").textContent = "Preparing your pairing code…";
   try {
     let current = await api.State();
+    if (request !== qrRequest) return;
     if (!current.Online && !startSharing && !current.Owned) {
       $("qr-message").textContent = "Turn on sharing to pair a phone on the same Wi-Fi.";
       btn.textContent = "Start sharing and pair";
@@ -215,11 +236,13 @@ async function invitation(startSharing = false) {
     if (!current.Online) throw new Error("Sharing couldn’t start. Check your network and try again.");
     const raw = await api.Pair();
     const value = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (request !== qrRequest) return;
     const img = new Image();
     img.alt = "Scan this pairing code";
     img.src = "data:image/png;base64," + value.PNG;
     await img.decode();
     if (request !== qrRequest) return;
+    qrID = value.ID || "";
     $("qr-svg-container").replaceChildren(img);
     $("qr-svg-container").hidden = false;
     $("qr-url-input").value = value.URL;

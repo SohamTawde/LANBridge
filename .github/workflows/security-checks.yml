@@ -26,9 +26,43 @@ jobs:
           go-version: stable
           cache: false
       - run: go test -tags production ./...
-      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -tags production ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -tags production ./...
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
       - run: ./apps/android/gradlew.bat -p apps/android :app:testDebugUnitTest :app:assembleDebug
+  account-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - "127.0.0.1:27017:27017"
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - name: Extract the tested revision
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Invoke-WebRequest "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/tarball/$env:GITHUB_SHA" -Headers @{Authorization="Bearer $env:GH_TOKEN"} -OutFile "$env:RUNNER_TEMP/source.tar.gz"
+          tar -xzf "$env:RUNNER_TEMP/source.tar.gz" --strip-components=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: accounts/go.mod
+          cache-dependency-path: accounts/go.sum
+      - name: Check account service against disposable MongoDB
+        working-directory: accounts
+        env:
+          TEST_MONGO_PORT: "27017"
+        run: |
+          node --test remote.test.cjs
+          go mod verify
+          go test -race -count=1 ./...
+          go vet ./...
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

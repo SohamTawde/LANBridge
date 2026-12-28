@@ -29,3 +29,24 @@ control.lock
 *.test.exe
 
 /website/downloads/
+
+# Server secrets and local account builds
+*.env
+.env
+.env.*
+*.p12
+*.dpapi
+*.key
+*.pem
+/accounts/accounts
+/accounts/accounts.exe
+
+/apps/windows/frontend/account/
+
+# Local account credentials and client configuration
+*.secret
+*.pfx
+/accounts/*.crt
+/accounts/*oauth*.json
+**/google-services.json
+**/client_secret*.json

@@ -21,6 +21,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -66,8 +67,10 @@ const (
 )
 
 type session struct {
-	expires time.Time
-	done    chan struct{}
+	invitation string
+	sockets    int
+	expires    time.Time
+	done       chan struct{}
 }
 
 type Server struct {
@@ -98,7 +101,29 @@ func randomID() string {
 	}
 	return hex.EncodeToString(b[:])
 }
-func (s *Server) notify()      { close(s.changed); s.changed = make(chan struct{}) }
+func (s *Server) notify() { close(s.changed); s.changed = make(chan struct{}) }
+
+// InvitationID correlates a displayed QR code with a live companion. Never
+// include the single-use URL or the session cookie in dashboard snapshots.
+func InvitationID(token string) string {
+	sum := sha256.Sum256([]byte("lanbridge/qr/" + strings.ToLower(token)))
+	return hex.EncodeToString(sum[:16])
+}
+
+func (s *Server) ConnectedInvitations() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var ids []string
+	now := time.Now()
+	for _, entry := range s.sessions {
+		if entry.sockets > 0 && entry.expires.After(now) {
+			ids = append(ids, entry.invitation)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
 func (s *Server) Online() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.online > 0 }
 func (s *Server) add(e Entry) {
 	s.mu.Lock()
@@ -215,7 +240,8 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		if r.URL.Path == "/pair" && r.Method == "GET" {
-			if !s.cfg.Tokens.Consume(r.URL.Query().Get("t")) {
+			token := r.URL.Query().Get("t")
+			if !s.cfg.Tokens.Consume(token) {
 				http.Error(w, "Invitation expired or already used. Run lanbridge qr on your desktop.", 403)
 				return
 			}
@@ -227,7 +253,7 @@ func (s *Server) Handler() http.Handler {
 					delete(s.sessions, k)
 				}
 			}
-			s.sessions[val] = session{expires: exp, done: make(chan struct{})}
+			s.sessions[val] = session{invitation: InvitationID(token), expires: exp, done: make(chan struct{})}
 			s.mu.Unlock()
 			http.SetCookie(w, &http.Cookie{Name: "lb_session", Value: val + "." + s.sign(val), Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: true, Expires: exp})
 			http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -279,10 +305,23 @@ func (s *Server) socket(w http.ResponseWriter, r *http.Request) {
 	id, _, _ := strings.Cut(cookie.Value, ".")
 	s.mu.Lock()
 	entry, ok := s.sessions[id]
-	s.mu.Unlock()
-	if !ok {
+	if !ok || !entry.expires.After(time.Now()) {
+		s.mu.Unlock()
 		return
 	}
+	entry.sockets++
+	s.sessions[id] = entry
+	s.online++
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.online--
+		if live, exists := s.sessions[id]; exists {
+			live.sockets--
+			s.sessions[id] = live
+		}
+	}()
 	ctx, cancel := context.WithDeadline(r.Context(), entry.expires)
 	go func() {
 		select {
@@ -293,10 +332,6 @@ func (s *Server) socket(w http.ResponseWriter, r *http.Request) {
 	}()
 	defer cancel()
 	c.SetReadLimit(6*(1<<20) + 128)
-	s.mu.Lock()
-	s.online++
-	s.mu.Unlock()
-	defer func() { s.mu.Lock(); s.online--; s.mu.Unlock() }()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

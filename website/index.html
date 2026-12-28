@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; object-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffcf6">
   <title>LANBridge — Share files and text between Windows and Android</title>
@@ -95,7 +97,8 @@
   <section id="privacy" class="wrap split">
     <h2>Privacy</h2>
     <div>
-      <details><summary>What gets shared?</summary><p>Sharing uses your local network or Bluetooth. Paired devices can receive selected files and synchronized clipboard content. Pause clipboard sync before copying passwords. Files remain in the chosen destination until you delete them. Check recent activity and device notifications for sensitive names.</p></details>
+      <details><summary>What gets shared?</summary><p>Nearby sharing uses your local network or Bluetooth. Paired devices can receive selected files and synchronized clipboard content. Pause clipboard sync before copying passwords. Files remain in the chosen destination until you delete them. Check recent activity and device notifications for sensitive names.</p></details>
+      <details><summary>What is Remote Bridge?</summary><p>Remote Bridge is an optional clipboard preview. Sign in on your own devices and choose which text to send. The relay holds one encrypted clip per recipient for up to ten minutes. Local sharing works without an account.</p></details>
       <details><summary>How does pairing work?</summary><p>With both apps updated, Android verifies the desktop HTTPS certificate against the QR code. Only scan a code you can verify on your own desktop. A fresh code is needed after the sharing service restarts. Bluetooth uses separate device pairing.</p></details>
       <details><summary>What permissions are used?</summary><p>Camera access scans QR codes. Nearby device permissions support Bluetooth. Background transfers use notifications. Disconnect to clear the saved phone session. Transfers already started can still finish. The website host may log requests.</p></details>
     </div>
@@ -114,6 +117,7 @@
   <a href="#top" class="brand"><img src="link.svg" alt="" width="34" height="34">LANBridge</a>
   <a href="https://github.com/SohamTawde/LANBridge/issues">Report an issue</a>
   <a href="#privacy">Privacy</a>
+  <!-- optional-account -->
   <a href="#top">Back to top ↑</a>
 </footer>
 </body>

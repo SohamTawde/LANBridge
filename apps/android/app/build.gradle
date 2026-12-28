@@ -1,9 +1,14 @@
 plugins { id 'com.android.application' version '9.5.3' }
+def accountOrigin = providers.gradleProperty('accountOrigin').getOrElse("https://localhost:8443")
+if (!(accountOrigin ==~ /https:\/\/[a-zA-Z0-9.-]+(:[0-9]{1,5})?/)) throw new GradleException("Expected an HTTPS account origin")
 android {
+    buildFeatures { buildConfig = true }
     namespace 'dev.lanbridge.mobile'
     compileSdk 37
     defaultConfig {
+        buildConfigField 'String', 'ACCOUNT_ORIGIN', '"' + accountOrigin + '"'
         applicationId 'dev.lanbridge.mobile'
+        if (project.hasProperty('isolatedDeviceTests')) applicationIdSuffix '.qa'
         minSdk 26
         targetSdk 35
         versionCode 5
@@ -11,8 +16,26 @@ android {
     }
 }
 dependencies {
+    // Google account picker. WebView never loads a remote sign-in page.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     // ZXing's scanner uses AndroidX Core for camera permissions at runtime.
     implementation 'androidx.core:core:1.20.0'
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
 }
+
+// Bundle the UI, and only the public development issuer for local debug builds.
+def accountAssets = tasks.register("prepareAccountAssets", Sync) {
+    from("../../../accounts/public") { include("*.js", "account.css") }
+    into(layout.buildDirectory.dir("generated/account-ui/account"))
+}
+def accountIssuer = tasks.register("prepareAccountIssuer", Sync) {
+    def home = System.getenv("LOCALAPPDATA")
+    if (home != null) from("$home/LANBRIDGE-Local/issuer.crt")
+    into(layout.buildDirectory.dir("generated/account-debug/account"))
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir("generated/account-ui").get().asFile)
+android.sourceSets.debug.assets.srcDir(layout.buildDirectory.dir("generated/account-debug").get().asFile)
+tasks.named("preBuild").configure { dependsOn(accountAssets, accountIssuer) }

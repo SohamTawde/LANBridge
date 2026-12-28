@@ -67,3 +67,13 @@ Use the Android app for QR verification. Ordinary browsers do not verify the QR 
 ## Project
 
 [Requirements](docs/design/requirements.md.docx) · [Architecture](docs/design/architecture.md.docx) · [Design](docs/design/design.md.docx) · [Roadmap](docs/design/tasks.md.docx) · [All rights reserved](LICENSE)
+
+## Remote Bridge · clipboard preview
+
+Nearby sharing stays account-free. Use Wi-Fi, QR pairing or Bluetooth as before. For text between networks, open **Remote Bridge** on both devices, sign into the same account and confirm the new device. Pick a destination, type or paste text and select **Send text**. Open Remote Bridge on the recipient to preview, copy or dismiss it. There is no automatic upload of clipboard history.
+
+Each device can receive one encrypted clip of up to 16 KiB. A new clip replaces the previous one. Unread clips expire after ten minutes. Files and images stay on the existing local paths.
+
+The [local development setup](accounts/LOCAL.md) uses a private HTTPS relay on your PC. Android uses ADB port forwarding during development. Cross-network use requires both builds to point to the same reachable HTTPS service. No hosted service is included.
+
+[Google sign-in setup](accounts/LOCAL.md#5-optional-google-sign-in) is available for local web, Windows and Android debug builds. To keep an existing account, sign in with your password first, then use **Security & privacy → Link Google account**.
