@@ -6,7 +6,7 @@ require (
 	github.com/getlantern/systray v1.2.2
 	github.com/grandcat/zeroconf v1.0.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
-	github.com/wailsapp/wails/v2 v2.17.3
+	github.com/wailsapp/wails/v2 v2.17.4
 	golang.design/x/clipboard v0.11.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
